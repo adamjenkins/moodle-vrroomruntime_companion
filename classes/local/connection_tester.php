@@ -51,6 +51,21 @@ final class connection_tester {
     /** @var int Protocol version this plugin speaks. */
     private const PROTOCOL = 1;
 
+    /** @var int[] cURL error numbers of a failed TLS handshake or an untrusted certificate. */
+    private const CURL_TLS_ERRORS = [35, 51, 53, 54, 58, 59, 60, 64, 66, 77, 80, 82, 83, 90, 91];
+
+    /** @var int cURL: the host name could not be resolved. */
+    private const CURL_DNS = 6;
+
+    /** @var int cURL: nothing accepted the connection. */
+    private const CURL_REFUSED = 7;
+
+    /** @var int cURL: the request timed out. */
+    private const CURL_TIMEOUT = 28;
+
+    /** @var string Pattern of a feature name the companion announces. */
+    private const FEATURE_PATTERN = '/^[a-z][a-z0-9]{0,31}$/';
+
     /** @var http_client The HTTP client. */
     private http_client $client;
 
@@ -73,15 +88,13 @@ final class connection_tester {
         $now = $now ?? time();
         $results = [];
 
-        $settings = config::is_configured()
-            ? $this->ok('settings')
-            : $this->fail('settings', get_string('notconfigured', config::COMPONENT));
+        $settings = $this->check_settings();
         $results[] = $settings;
 
-        $health = $settings['status'] === self::STATUS_OK ? $this->check_health() : $this->skip('health');
+        $health = $settings['status'] === self::STATUS_OK ? $this->check_health() : $this->skipped('health');
         $results[] = $health;
 
-        $results[] = $health['status'] === self::STATUS_OK ? $this->check_challenge($now) : $this->skip('challenge');
+        $results[] = $health['status'] === self::STATUS_OK ? $this->check_challenge($now) : $this->skipped('challenge');
 
         if (!config::livekit_any()) {
             $novoice = get_string('testdetail_novoice', config::COMPONENT);
@@ -91,13 +104,33 @@ final class connection_tester {
         }
         if (!config::livekit_configured()) {
             $results[] = $this->fail('livekit', get_string('errorlivekitincomplete', config::COMPONENT));
-            $results[] = $this->skip('livekitauth');
+            $results[] = $this->skipped('livekitauth');
             return $results;
         }
         $livekit = $this->check_livekit();
         $results[] = $livekit;
-        $results[] = $livekit['status'] === self::STATUS_OK ? $this->check_livekit_auth($now) : $this->skip('livekitauth');
+        $results[] = $livekit['status'] === self::STATUS_OK ? $this->check_livekit_auth($now) : $this->skipped('livekitauth');
         return $results;
+    }
+
+    /**
+     * The settings are complete, and browsers will be allowed to use the addresses: an https site
+     * cannot open ws:// connections (browsers block them as mixed content).
+     *
+     * @return array{check: string, status: string, detail: string}
+     */
+    private function check_settings(): array {
+        if (!config::is_configured()) {
+            return $this->fail('settings', get_string('testdetail_notconfigured', config::COMPONENT));
+        }
+        if (str_starts_with(config::issuer(), 'https://')) {
+            foreach ([config::base_url(), config::livekit_url()] as $url) {
+                if (str_starts_with($url, 'http://') || str_starts_with($url, 'ws://')) {
+                    return $this->fail('settings', get_string('testdetail_mixedcontent', config::COMPONENT, $url));
+                }
+            }
+        }
+        return $this->ok('settings');
     }
 
     /**
@@ -171,7 +204,30 @@ final class connection_tester {
         if (abs($data['ts'] - $now) > self::MAX_CLOCK_SKEW) {
             return $this->fail('challenge', get_string('testdetail_clock', config::COMPONENT));
         }
-        return $this->ok('challenge');
+        $features = self::features($data['features'] ?? null);
+        $detail = $features
+            ? get_string('testdetail_features', config::COMPONENT, implode(', ', $features))
+            : get_string('testdetail_nofeatures', config::COMPONENT);
+        return ['check' => 'challenge', 'status' => self::STATUS_OK, 'detail' => $detail];
+    }
+
+    /**
+     * The feature names in a companion answer (for example 'hands1'), cleaned: unknown shapes give none.
+     *
+     * @param mixed $value The answer's features value.
+     * @return string[]
+     */
+    public static function features($value): array {
+        if (!is_array($value) || count($value) > 16) {
+            return [];
+        }
+        $features = [];
+        foreach ($value as $name) {
+            if (is_string($name) && preg_match(self::FEATURE_PATTERN, $name) && !in_array($name, $features, true)) {
+                $features[] = $name;
+            }
+        }
+        return $features;
     }
 
     /**
@@ -208,15 +264,38 @@ final class connection_tester {
     }
 
     /**
-     * The problem with a response's transport: no connection or a status other than 200.
+     * The problem with a response's transport: no connection or a status other than 200, said as
+     * what is probably wrong and what to do about it.
      *
-     * @param array $response The client's answer.
+     * @param array $response The client's answer (errno: the cURL error number, when known).
      * @return string|null Plain-text detail, or null for HTTP 200.
      */
     private function transport_problem(array $response): ?string {
         $status = (int)($response['status'] ?? 0);
         if ($status === 0) {
-            return get_string('testdetail_network', config::COMPONENT, (string)($response['error'] ?? ''));
+            $error = (string)($response['error'] ?? '');
+            $errno = (int)($response['errno'] ?? 0);
+            if (in_array($errno, self::CURL_TLS_ERRORS, true)) {
+                return get_string('testdetail_tls', config::COMPONENT, $error);
+            }
+            $keys = [
+                self::CURL_DNS => 'testdetail_dns',
+                self::CURL_REFUSED => 'testdetail_refused',
+                self::CURL_TIMEOUT => 'testdetail_timeout',
+            ];
+            if (isset($keys[$errno])) {
+                return get_string($keys[$errno], config::COMPONENT, $error);
+            }
+            return get_string('testdetail_network', config::COMPONENT, $error);
+        }
+        if (in_array($status, [301, 302, 303, 307, 308], true)) {
+            return get_string('testdetail_redirect', config::COMPONENT, $status);
+        }
+        if ($status === 404) {
+            return get_string('testdetail_notfound', config::COMPONENT);
+        }
+        if (in_array($status, [502, 503, 504], true)) {
+            return get_string('testdetail_proxydown', config::COMPONENT, $status);
         }
         if ($status !== 200) {
             return get_string('testdetail_http', config::COMPONENT, $status);
@@ -269,10 +348,20 @@ final class connection_tester {
      * A check that was not run.
      *
      * @param string $check The check name.
-     * @param string $detail Plain-text reason ('' when an earlier check failed).
+     * @param string $detail Plain-text reason.
      * @return array{check: string, status: string, detail: string}
      */
-    private function skip(string $check, string $detail = ''): array {
+    private function skip(string $check, string $detail): array {
         return ['check' => $check, 'status' => self::STATUS_SKIP, 'detail' => $detail];
+    }
+
+    /**
+     * A check that was not run because the one it needs failed.
+     *
+     * @param string $check The check name.
+     * @return array{check: string, status: string, detail: string}
+     */
+    private function skipped(string $check): array {
+        return $this->skip($check, get_string('testdetail_skipped', config::COMPONENT));
     }
 }

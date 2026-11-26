@@ -3,6 +3,20 @@
 All notable changes to this plugin are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [Unreleased]
+
+### Added
+
+- Transport: `welcome.features` is kept (cleaned list of up to 16 short names) and exposed as `capabilities.features`, `joinInfo().features` and `hasFeature()`; a `voice` event `{available, reason, message}` and `getVoiceState()`; state events carry a plain-language `message`.
+- Failure reasons `sessionexpired`, `refused`, `servererror` and `mismatch`; after three protocol closes (4000) in a row, each within 30 s of its welcome, the transport leaves with `mismatch` instead of reconnecting.
+- Connection test: settings check for mixed content; advice for HTTP 301/302/303/307/308, 404, 502/503/504 and cURL TLS, DNS, refused and timeout errors (`http_client` answers may carry `errno`); challenge features shown; skipped checks explained; a browser voice check with a short-lived LiveKit token for a throwaway room of one (`token_service::livekit_test_token()`).
+- `pix/icon.svg`; `config::INSTALL_URL`, linked from the settings heading and the test page.
+
+### Changed
+
+- While joining, close codes 4401/4410 (after the refresh) and 4403 now give `refused` instead of `notallowed`, 4000 gives `mismatch`, and 1000/1009/4429/unknown codes give `servererror` instead of `error`. Moodle's `requireloginerror`, `servicerequireslogin` and `invalidsesskey` give `sessionexpired`.
+- The pseudonym salt is created under a lock and re-read from the database (audit finding VRC-2).
+
 ## [0.1.2] - 2026-11-15
 
 ### Added

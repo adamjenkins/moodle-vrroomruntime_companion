@@ -32,7 +32,8 @@ interface http_client {
      * @param string[] $headers Header lines, e.g. ['Content-Type: application/json'].
      * @param string $body Request body ('' for GET).
      * @param int $timeout Seconds for connecting and for the whole request.
-     * @return array{status: int, body: string, error: string} status 0 on a network error
+     * @return array{status: int, body: string, error: string, errno: int} status 0 on a network error, with
+     *     the cURL error number in errno (optional: 0 or missing when unknown)
      */
     public function request(string $method, string $url, array $headers, string $body, int $timeout): array;
 }

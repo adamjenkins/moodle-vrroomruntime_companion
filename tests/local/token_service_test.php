@@ -171,6 +171,28 @@ final class token_service_test extends \advanced_testcase {
     }
 
     /**
+     * The voice test token: a throwaway room of one, nothing sent or received, five minutes, a new
+     * room each time.
+     */
+    public function test_livekit_test_token(): void {
+        $first = token_service::livekit_test_token(self::NOW);
+        $second = token_service::livekit_test_token(self::NOW);
+        $this->assertNotSame($first['room'], $second['room']);
+        $this->assertMatchesRegularExpression('/^vrroom-test-[0-9a-f]{16}$/', $first['room']);
+        $this->assertSame(self::NOW + 300, $first['expires']);
+
+        $claims = json_decode(json_encode(JWT::decode($first['token'], new Key(self::LIVEKIT_SECRET, 'HS256'))), true);
+        $this->assertSame(self::LIVEKIT_KEY, $claims['iss']);
+        $this->assertSame(self::NOW + 300, $claims['exp']);
+        $this->assertSame($first['room'], $claims['video']['room']);
+        $this->assertTrue($claims['video']['roomJoin']);
+        $this->assertFalse($claims['video']['canPublish']);
+        $this->assertFalse($claims['video']['canSubscribe']);
+        $this->assertFalse($claims['video']['canPublishData']);
+        $this->assertSame(1, $claims['roomConfig']['maxParticipants']);
+    }
+
+    /**
      * The challenge MAC equals an independent HMAC over the documented message.
      */
     public function test_challenge_mac(): void {

@@ -18,9 +18,10 @@
  * frames, the close-code table and the reconnect and refresh timings.
  *
  * Every frame is one JSON object with a type 't'. Client frames: hello {token}, auth {token},
- * pose {d}, state {d, to?}, ping {n}, leave. Server frames: welcome, join, leave, poses, state,
- * authok, pong, error. Pose and state payloads ('d') are strings of the Phase 3 codec
- * (vrroomruntime_builtin/live/codec); this module does not decode them.
+ * pose {d}, state {d, to?}, ping {n}, leave. Server frames: welcome (with an optional list of
+ * feature names, such as 'hands1'), join, leave, poses, state, authok, pong, error. Pose and state
+ * payloads ('d') are strings of the Phase 3 codec (vrroomruntime_builtin/live/codec); this module
+ * does not decode them.
  *
  * Server frames come from the network: parse() accepts only the known frame types with valid
  * shapes, and rebuilds every frame from its known keys.
@@ -75,6 +76,12 @@ const MAX_NAME = 100;
 
 /** Largest integer of the protocol (ping counter, room size bound). */
 const MAX_INT = 2147483647;
+
+/** Largest number of feature names in a welcome frame. */
+const MAX_FEATURES = 16;
+
+/** Pattern of a feature name (for example 'hands1'). */
+const FEATURE_PATTERN = /^[a-z][a-z0-9]{0,31}$/;
 
 /** Peer kinds. */
 const KINDS = Object.freeze(['attempt', 'preview']);
@@ -136,6 +143,31 @@ const isPayload = (value) => typeof value === 'string' && value !== '' && value.
  * @returns {boolean}
  */
 const isObject = (value) => value !== null && typeof value === 'object' && !Array.isArray(value);
+
+/**
+ * The feature names a server announces, cleaned: an optional list of short lowercase names
+ * (for example 'hands1' for gesture keys in poses). A missing list means none; names that do not
+ * match the pattern and duplicates are left out, so an older or a newer server never breaks the
+ * welcome.
+ *
+ * @param {*} value The welcome frame's features value.
+ * @returns {string[]|null} The names in their order, or null when the value is not a usable list.
+ */
+export const parseFeatures = (value) => {
+    if (value === undefined) {
+        return [];
+    }
+    if (!Array.isArray(value) || value.length > MAX_FEATURES) {
+        return null;
+    }
+    const features = [];
+    value.forEach((name) => {
+        if (typeof name === 'string' && FEATURE_PATTERN.test(name) && features.indexOf(name) === -1) {
+            features.push(name);
+        }
+    });
+    return features;
+};
 
 /**
  * A peer description {p, name, kind} rebuilt from known keys, or null.
@@ -232,6 +264,10 @@ const PARSERS = {
         if (!isInt(frame.exp, 0, Number.MAX_SAFE_INTEGER) || !isInt(frame.posehz, 1, 60)) {
             return null;
         }
+        const features = parseFeatures(frame.features);
+        if (features === null) {
+            return null;
+        }
         return {
             t: 'welcome',
             protocol: 1,
@@ -241,6 +277,7 @@ const PARSERS = {
             peers: peers,
             exp: frame.exp,
             posehz: frame.posehz,
+            features: features,
         };
     },
     join: (frame) => {
@@ -303,26 +340,34 @@ export const parse = (data) => {
 /**
  * Close-code actions while joining (before the first welcome) and while joined.
  * Each entry is [joining, joined] with [action, reason].
+ *
+ * Reasons while joining say whose problem it is: 'refused' when the companion service does not
+ * accept this site's token although Moodle issued it (a set-up problem: the shared secret, the
+ * issuer list or the clocks), 'servererror' when the service broke the protocol or refused for
+ * its own reasons, 'mismatch' when it closed for malformed frames (4000: the service and this site
+ * disagree on the message format), 'network' when it cannot be reached. None of them is the
+ * student's attempt. While joined, 4000 is retried, but the transport gives up with 'mismatch'
+ * after PROTOCOL_CLOSE_LIMIT of them in a row (see protocolCloseAction).
  */
 const CLOSE_ACTIONS = {
-    '1000': [['fail', 'error'], ['left', '']],
+    '1000': [['fail', 'servererror'], ['left', '']],
     '1001': [['retry', 'network'], ['retry', 'network']],
     '1006': [['retry', 'network'], ['retry', 'network']],
-    '1009': [['fail', 'error'], ['retry', 'network']],
-    '4000': [['fail', 'error'], ['retry', 'network']],
+    '1009': [['fail', 'servererror'], ['retry', 'network']],
+    '4000': [['fail', 'mismatch'], ['retry', 'network']],
     '4001': [['retry', 'network'], ['retry', 'network']],
     '4008': [['fail', 'network'], ['retry', 'network']],
-    '4401': [['refresh', 'notallowed'], ['refresh', 'closed']],
-    '4403': [['fail', 'notallowed'], ['left', 'closed']],
+    '4401': [['refresh', 'refused'], ['refresh', 'closed']],
+    '4403': [['fail', 'refused'], ['left', 'closed']],
     '4409': [['left', 'replaced'], ['left', 'replaced']],
-    '4410': [['refresh', 'notallowed'], ['refresh', 'closed']],
-    '4429': [['fail', 'error'], ['retry', 'network']],
+    '4410': [['refresh', 'refused'], ['refresh', 'closed']],
+    '4429': [['fail', 'servererror'], ['retry', 'network']],
     '4503': [['fail', 'full'], ['left', '']],
     '4504': [['fail', 'busy'], ['retry', 'network']],
 };
 
 /** Action for a code not in the table. */
-const UNKNOWN_ACTION = [['fail', 'error'], ['retry', 'network']];
+const UNKNOWN_ACTION = [['fail', 'servererror'], ['retry', 'network']];
 
 /**
  * What the client does when the socket closes.
@@ -347,6 +392,32 @@ export const closeAction = (code, joined) => {
     const entry = Object.prototype.hasOwnProperty.call(CLOSE_ACTIONS, key) ? CLOSE_ACTIONS[key] : UNKNOWN_ACTION;
     const pick = entry[joined ? 1 : 0];
     return {action: pick[0], reason: pick[1]};
+};
+
+/** Give up after this many protocol closes (4000) in a row, each soon after its welcome. */
+export const PROTOCOL_CLOSE_LIMIT = 3;
+
+/** A session that lasted at least this long after its welcome resets the count (ms). */
+export const PROTOCOL_CLOSE_RESET = 30000;
+
+/**
+ * Count protocol closes (4000) of joined sessions, so that a client and a server that disagree on
+ * the message format stop reconnecting for ever: the server closes, the client reconnects and
+ * sends the same frames, and the server closes again.
+ *
+ * @param {number} count Protocol closes in a row so far.
+ * @param {number} code The close code now.
+ * @param {number} lasted How long the session lasted after its welcome (ms).
+ * @returns {{count: number, giveup: boolean}} The new count, and whether to stop with 'mismatch'.
+ */
+export const protocolCloseAction = (count, code, lasted) => {
+    if (Number(code) !== CLOSE.PROTOCOL) {
+        // Another close breaks the row.
+        return {count: 0, giveup: false};
+    }
+    const before = Number(lasted) >= PROTOCOL_CLOSE_RESET || !Number.isInteger(count) || count < 0 ? 0 : count;
+    const now = before + 1;
+    return {count: now, giveup: now >= PROTOCOL_CLOSE_LIMIT};
 };
 
 /**

@@ -39,7 +39,7 @@ if ($ADMIN->fulltree) {
     $settings->add(new admin_setting_heading(
         'vrroomruntime_companion/settingsheading',
         new lang_string('settingsheading', 'vrroomruntime_companion'),
-        get_string('settingsheading_desc', 'vrroomruntime_companion') . ' '
+        get_string('settingsheading_desc', 'vrroomruntime_companion', \vrroomruntime_companion\local\config::INSTALL_URL) . ' '
             . get_string('testconnection_desc', 'vrroomruntime_companion', $testurl)
     ));
 

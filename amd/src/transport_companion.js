@@ -34,6 +34,10 @@
  * adapts mod_gear's collaborative mode.
  *
  * Nothing about tokens or names is logged; core/log receives close codes and states only.
+ * Beyond the Phase 3 interface: state events carry a plain-language 'message' for the student
+ * (empty when the controller's own text fits), a 'voice' event {available, reason, message} says
+ * when the voice server cannot be reached (so the microphone reaches nobody), and the features the
+ * companion announced (e.g. 'hands1') are in capabilities, joinInfo() and hasFeature().
  *
  * @module     vrroomruntime_companion/transport_companion
  * @copyright  2026 Boban Blagojevic
@@ -43,6 +47,7 @@
 
 import Ajax from 'core/ajax';
 import Log from 'core/log';
+import {getStrings} from 'core/str';
 import {Transport} from 'vrroomruntime_builtin/live/transport';
 import {encode, decode} from 'vrroomruntime_builtin/live/codec';
 import * as Proto from 'vrroomruntime_companion/syncprotocol';
@@ -93,10 +98,88 @@ const REASONS = Object.freeze({
     errorattempttimeup: 'notallowed',
     errorattemptclosed: 'notallowed',
     nopermissions: 'notallowed',
-    requireloginerror: 'notallowed',
-    servicerequireslogin: 'notallowed',
+    requireloginerror: 'sessionexpired',
+    servicerequireslogin: 'sessionexpired',
+    invalidsesskey: 'sessionexpired',
     network: 'network',
 });
+
+/**
+ * Plain-language messages for students, by state and reason (strings of this plugin). The live
+ * controller shows detail.message when there is one, in place of its own text for the reason, so
+ * the student is told whose problem it is and that the room itself still works alone.
+ */
+const MESSAGE_KEYS = Object.freeze({
+    failed: Object.freeze({
+        network: 'livefailnetwork',
+        sessionexpired: 'livesessionexpired',
+        refused: 'liverefused',
+        servererror: 'liveservererror',
+        mismatch: 'livemismatch',
+    }),
+    left: Object.freeze({
+        network: 'livelostnetwork',
+        sessionexpired: 'livesessionexpired',
+        mismatch: 'livemismatch',
+    }),
+    reconnecting: Object.freeze({
+        network: 'livereconnectingalone',
+    }),
+});
+
+/** Messages of the voice event, by reason. */
+const VOICE_MESSAGE_KEYS = Object.freeze({
+    unreachable: 'voiceunreachable',
+});
+
+/** Every string key above, loaded once per page. */
+const MESSAGE_STRINGS = Array.from(new Set([].concat(
+    ...Object.values(MESSAGE_KEYS).map((keys) => Object.values(keys)),
+    Object.values(VOICE_MESSAGE_KEYS)
+)));
+
+/** @type {Promise<Object<string, string>>|null} key → text, loaded on first use */
+let messagesPromise = null;
+
+/** @type {Object<string, string>} key → text, filled once loaded */
+const messages = {};
+
+/**
+ * Load the message strings once (never rejects; a failure leaves the messages empty, and the
+ * controller then shows its own text).
+ *
+ * @returns {Promise<Object<string, string>>}
+ */
+const loadMessages = () => {
+    if (!messagesPromise) {
+        messagesPromise = Promise.resolve().then(() => getStrings(MESSAGE_STRINGS.map((key) => ({
+            key: key,
+            component: 'vrroomruntime_companion',
+        })))).then((texts) => {
+            MESSAGE_STRINGS.forEach((key, i) => {
+                messages[key] = String(texts[i] || '');
+            });
+            return messages;
+        }).catch((error) => {
+            Log.debug(error);
+            return messages;
+        });
+    }
+    return messagesPromise;
+};
+
+/**
+ * The message for a state and reason, or '' (also while the strings are still loading).
+ *
+ * @param {string} state
+ * @param {string} reason
+ * @returns {string}
+ */
+const messageFor = (state, reason) => {
+    const keys = Object.prototype.hasOwnProperty.call(MESSAGE_KEYS, state) ? MESSAGE_KEYS[state] : null;
+    const key = keys && Object.prototype.hasOwnProperty.call(keys, reason) ? keys[reason] : '';
+    return key && messages[key] ? messages[key] : '';
+};
 
 /**
  * Turn a web-service rejection into an Error carrying an errorcode.
@@ -298,6 +381,17 @@ class CompanionTransport extends Transport {
         this.remote = new Map();
         /** @type {Set<string>} peers whose track event was emitted */
         this.emitted = new Set();
+        /** Whether voice reaches the voice server: null until known, then true or false. */
+        this.voiceok = null;
+        /** Features the companion service announced in its last welcome (e.g. 'hands1'). */
+        this.features = [];
+        /** Protocol closes (4000) in a row, and when the current session was welcomed (ms). */
+        this.protocolcloses = 0;
+        this.welcometime = 0;
+        if (!options.call) {
+            // Real pages only: the tests pass their own call and need no strings.
+            loadMessages();
+        }
     }
 
     /**
@@ -316,7 +410,26 @@ class CompanionTransport extends Transport {
      */
     get capabilities() {
         const maxpeers = this.room ? this.room.maxpeers : this.config.maxpeers;
-        return {voice: !!this.config.voice, maxpeers: Number(maxpeers) || 0};
+        return {voice: !!this.config.voice, maxpeers: Number(maxpeers) || 0, features: this.features.slice()};
+    }
+
+    /**
+     * Whether the companion service announced a feature in its last welcome.
+     *
+     * @param {string} name Feature name, for example 'hands1' (gesture keys in poses are relayed).
+     * @returns {boolean}
+     */
+    hasFeature(name) {
+        return this.features.indexOf(String(name)) !== -1;
+    }
+
+    /**
+     * The voice connection: whether it is set up for this room and whether it currently works.
+     *
+     * @returns {{configured: boolean, available: (boolean|null)}} available is null until known.
+     */
+    getVoiceState() {
+        return {configured: !!this.config.voice, available: this.voiceok};
     }
 
     /**
@@ -337,7 +450,25 @@ class CompanionTransport extends Transport {
     setState(state, reason) {
         this.state = state;
         Log.debug(LOGPREFIX + 'state ' + state + (reason ? ' (' + reason + ')' : ''));
-        this.emit('state', {state: state, reason: reason});
+        this.emit('state', {state: state, reason: reason, message: messageFor(state, reason)});
+    }
+
+    /**
+     * Change the voice state and tell listeners (event 'voice' {available, reason, message}).
+     * Sent only on a change: available after the voice room connected, not available when it
+     * could not connect or was lost (the transport keeps retrying, at most once per 30 s).
+     *
+     * @param {boolean} available
+     * @param {string} reason '' or 'unreachable'.
+     */
+    setVoice(available, reason) {
+        if (this.voiceok === available) {
+            return;
+        }
+        this.voiceok = available;
+        const key = Object.prototype.hasOwnProperty.call(VOICE_MESSAGE_KEYS, reason) ? VOICE_MESSAGE_KEYS[reason] : '';
+        Log.debug(LOGPREFIX + 'voice ' + (available ? 'available' : 'unavailable (' + reason + ')'));
+        this.emit('voice', {available: available, reason: reason, message: key && messages[key] ? messages[key] : ''});
     }
 
     /**
@@ -359,6 +490,7 @@ class CompanionTransport extends Transport {
             self: this.getSelf(),
             room: this.room ? {groupid: this.room.groupid, name: this.room.name, maxpeers: this.room.maxpeers} : null,
             peers: this.getPeers(),
+            features: this.features.slice(),
         };
     }
 
@@ -797,6 +929,8 @@ class CompanionTransport extends Transport {
      * @param {Object} welcome Parsed welcome frame.
      */
     applyWelcome(welcome) {
+        this.features = Array.isArray(welcome.features) ? welcome.features.slice() : [];
+        this.welcometime = Date.now();
         this.self = {
             peerid: welcome.self.p,
             name: welcome.self.name,
@@ -970,8 +1104,9 @@ class CompanionTransport extends Transport {
                 this.scheduleRefresh(REFRESH_RETRY);
                 return;
             }
-            Log.debug(LOGPREFIX + 'access ended (' + reasonFor(error) + ')');
-            this.shutdown('left', 'closed');
+            const reason = reasonFor(error);
+            Log.debug(LOGPREFIX + 'access ended (' + reason + ')');
+            this.shutdown('left', reason === 'sessionexpired' ? 'sessionexpired' : 'closed');
         }).catch((error) => Log.debug(error));
     }
 
@@ -981,6 +1116,15 @@ class CompanionTransport extends Transport {
      * @param {number} code Close code.
      */
     onLost(code) {
+        const lasted = this.welcometime ? Date.now() - this.welcometime : 0;
+        const protocol = Proto.protocolCloseAction(this.protocolcloses, code, lasted);
+        this.protocolcloses = protocol.count;
+        if (protocol.giveup) {
+            // The service keeps closing for malformed frames: reconnecting would send the same ones.
+            this.protocolcloses = 0;
+            this.shutdown('left', 'mismatch');
+            return;
+        }
         const action = Proto.closeAction(code, true);
         if (action.action === 'left') {
             this.shutdown('left', action.reason);
@@ -1068,9 +1212,10 @@ class CompanionTransport extends Transport {
                 return;
             }
             if (!failure || !failure.closefailure) {
-                // Moodle refused a new token: access has ended.
-                Log.debug(LOGPREFIX + 'access ended (' + reasonFor(failure ? failure.cause : null) + ')');
-                this.shutdown('left', 'closed');
+                // Moodle refused a new token: access has ended (or the Moodle session has).
+                const reason = reasonFor(failure ? failure.cause : null);
+                Log.debug(LOGPREFIX + 'access ended (' + reason + ')');
+                this.shutdown('left', reason === 'sessionexpired' ? 'sessionexpired' : 'closed');
                 return;
             }
             const code = failure.code ? failure.code : 1006;
@@ -1158,6 +1303,7 @@ class CompanionTransport extends Transport {
             if (this.lkroom === room) {
                 Log.debug(LOGPREFIX + 'voice disconnected');
                 this.forgetVoiceRoom();
+                this.setVoice(false, 'unreachable');
                 this.scheduleVoiceRetry();
             }
         });
@@ -1166,12 +1312,14 @@ class CompanionTransport extends Transport {
                 return undefined;
             }
             this.voiceconnected = true;
+            this.setVoice(true, '');
             return this.publishLocal();
         }).catch((error) => {
             Log.debug(error);
             if (this.lkroom === room) {
                 this.forgetVoiceRoom();
                 disconnectQuietly(room);
+                this.setVoice(false, 'unreachable');
                 this.scheduleVoiceRetry();
             }
         });
@@ -1201,6 +1349,9 @@ class CompanionTransport extends Transport {
         }
         const room = this.lkroom;
         this.forgetVoiceRoom();
+        // Unknown again until the next session's voice room connects or fails (no event: the
+        // session has ended).
+        this.voiceok = null;
         if (room) {
             // Not stopping the tracks: the voice chat owns the microphone.
             Promise.resolve().then(() => room.disconnect(false)).catch((error) => Log.debug(error));

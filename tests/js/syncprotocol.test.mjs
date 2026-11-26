@@ -26,7 +26,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {
     SUBPROTOCOL, MAX_FRAME, CLOSE, GIVE_UP_AFTER, isPeerId, hello, auth, pose, state, ping, leave, parse,
-    closeAction, backoff, refreshDelay,
+    closeAction, backoff, refreshDelay, parseFeatures, protocolCloseAction, PROTOCOL_CLOSE_LIMIT, PROTOCOL_CLOSE_RESET,
 } from '../../amd/src/syncprotocol.js';
 
 const P1 = '0123456789abcdef0123456789abcdef';
@@ -113,6 +113,7 @@ test('parse accepts a welcome and rebuilds it from known keys', () => {
         peers: [{p: P2, name: 'Tia Teacher', kind: 'preview', s: STATE}],
         exp: 1760000300,
         posehz: 15,
+        features: [],
     });
     const nostate = roundtrip(welcome({peers: [{p: P2, name: 'Tia', kind: 'attempt', s: null}]}));
     assert.equal(nostate.peers[0].s, null);
@@ -213,18 +214,18 @@ test('parsed frames are fresh objects', () => {
 
 test('closeAction follows the close-code table while joining', () => {
     const expect = {
-        1000: ['fail', 'error'],
+        1000: ['fail', 'servererror'],
         1001: ['retry', 'network'],
         1006: ['retry', 'network'],
-        1009: ['fail', 'error'],
-        4000: ['fail', 'error'],
+        1009: ['fail', 'servererror'],
+        4000: ['fail', 'mismatch'],
         4001: ['retry', 'network'],
         4008: ['fail', 'network'],
-        4401: ['refresh', 'notallowed'],
-        4403: ['fail', 'notallowed'],
+        4401: ['refresh', 'refused'],
+        4403: ['fail', 'refused'],
         4409: ['left', 'replaced'],
-        4410: ['refresh', 'notallowed'],
-        4429: ['fail', 'error'],
+        4410: ['refresh', 'refused'],
+        4429: ['fail', 'servererror'],
         4503: ['fail', 'full'],
         4504: ['fail', 'busy'],
     };
@@ -260,9 +261,36 @@ test('closeAction: no code counts as a lost connection; unknown codes', () => {
         assert.deepEqual(closeAction(code, false), {action: 'retry', reason: 'network'});
         assert.deepEqual(closeAction(code, true), {action: 'retry', reason: 'network'});
     });
-    assert.deepEqual(closeAction(4999, false), {action: 'fail', reason: 'error'});
+    assert.deepEqual(closeAction(4999, false), {action: 'fail', reason: 'servererror'});
     assert.deepEqual(closeAction(4999, true), {action: 'retry', reason: 'network'});
     assert.deepEqual(closeAction('constructor', true), {action: 'retry', reason: 'network'});
+});
+
+test('welcome features: kept, cleaned, optional', () => {
+    assert.deepEqual(roundtrip(welcome({features: ['hands1']})).features, ['hands1']);
+    assert.deepEqual(roundtrip(welcome()).features, []);
+    assert.deepEqual(roundtrip(welcome({features: ['hands1', 'hands1', 'Bad', '<b>', 7, 'video2']})).features,
+        ['hands1', 'video2']);
+    assert.equal(roundtrip(welcome({features: 'hands1'})), null);
+    assert.equal(roundtrip(welcome({features: null})), null);
+    assert.equal(roundtrip(welcome({features: Array(17).fill('a')})), null);
+    assert.deepEqual(parseFeatures(undefined), []);
+    assert.deepEqual(parseFeatures(['x'.repeat(33)]), []);
+});
+
+test('protocolCloseAction gives up after the limit, resets on a long session or another close', () => {
+    assert.equal(PROTOCOL_CLOSE_LIMIT, 3);
+    let state = {count: 0, giveup: false};
+    for (let i = 1; i <= PROTOCOL_CLOSE_LIMIT; i++) {
+        state = protocolCloseAction(state.count, CLOSE.PROTOCOL, 1000);
+        assert.equal(state.count, i);
+        assert.equal(state.giveup, i === PROTOCOL_CLOSE_LIMIT);
+    }
+    // A session that lasted long enough starts the count again.
+    assert.deepEqual(protocolCloseAction(2, CLOSE.PROTOCOL, PROTOCOL_CLOSE_RESET), {count: 1, giveup: false});
+    // Another close code breaks the row.
+    assert.deepEqual(protocolCloseAction(2, 1006, 1000), {count: 0, giveup: false});
+    assert.deepEqual(protocolCloseAction(-5, CLOSE.PROTOCOL, 0), {count: 1, giveup: false});
 });
 
 test('backoff sequence', () => {

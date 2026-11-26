@@ -190,6 +190,47 @@ final class token_service {
     }
 
     /**
+     * A LiveKit token for the administrator's browser check: join a throwaway room of one, send and
+     * receive nothing, valid for five minutes (the page may sit open for a while). Connecting with
+     * it proves that this browser reaches the voice server and its media ports (or TURN), which the
+     * server-side test cannot see.
+     *
+     * @param int|null $now Current time.
+     * @return array{token: string, room: string, expires: int}
+     */
+    public static function livekit_test_token(?int $now = null): array {
+        self::require_livekit();
+        $now = $now ?? time();
+        $expires = $now + self::LIVEKIT_TTL;
+        $suffix = bin2hex(random_bytes(8));
+        $room = 'vrroom-test-' . $suffix;
+        $payload = [
+            'iss' => config::livekit_key(),
+            'sub' => 'vrroomtest' . $suffix,
+            'nbf' => $now,
+            'exp' => $expires,
+            'video' => [
+                'room' => $room,
+                'roomJoin' => true,
+                'canPublish' => false,
+                'canSubscribe' => false,
+                'canPublishData' => false,
+                'canUpdateOwnMetadata' => false,
+            ],
+            'roomConfig' => [
+                'maxParticipants' => 1,
+                'emptyTimeout' => 10,
+                'departureTimeout' => 1,
+            ],
+        ];
+        return [
+            'token' => JWT::encode($payload, config::livekit_secret(), self::ALG),
+            'room' => $room,
+            'expires' => $expires,
+        ];
+    }
+
+    /**
      * A LiveKit server API token (for example the grant ['roomList' => true]), valid for 60 seconds.
      *
      * @param array $videogrant The video grant, not empty.

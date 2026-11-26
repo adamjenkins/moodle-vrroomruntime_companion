@@ -36,6 +36,9 @@ final class config {
     /** @var int Smallest room. */
     public const MIN_USERS = 2;
 
+    /** @var string Where administrators find what to install: the vrroom-companion stack's README. */
+    public const INSTALL_URL = 'https://github.com/adamjenkins/vrroom-companion#readme';
+
     /** @var int Largest room (mod_vrroom clamps livemaxusers to the same value). */
     public const MAX_USERS = 50;
 
@@ -250,10 +253,28 @@ final class config {
      * @return string
      */
     public static function salt(): string {
+        global $DB;
         $salt = (string)get_config(self::COMPONENT, self::SALT_NAME);
-        if (strlen($salt) < self::SALT_LENGTH) {
-            $salt = random_string(self::SALT_LENGTH);
-            set_config(self::SALT_NAME, $salt, self::COMPONENT);
+        if (strlen($salt) >= self::SALT_LENGTH) {
+            return $salt;
+        }
+        // First use: two joins at once must not make two salts (the loser's people would sit in
+        // another room until their token ran out). Make it under a lock, reading the table itself
+        // after the lock is held, since get_config() may hold a copy from before.
+        $factory = \core\lock\lock_config::get_lock_factory(self::COMPONENT);
+        $lock = $factory->get_lock(self::SALT_NAME, 10);
+        try {
+            $stored = (string)$DB->get_field('config_plugins', 'value', ['plugin' => self::COMPONENT, 'name' => self::SALT_NAME]);
+            if (strlen($stored) >= self::SALT_LENGTH) {
+                $salt = $stored;
+            } else {
+                $salt = random_string(self::SALT_LENGTH);
+                set_config(self::SALT_NAME, $salt, self::COMPONENT);
+            }
+        } finally {
+            if ($lock) {
+                $lock->release();
+            }
         }
         return $salt;
     }

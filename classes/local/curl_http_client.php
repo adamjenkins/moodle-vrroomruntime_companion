@@ -40,7 +40,7 @@ final class curl_http_client implements http_client {
      * @param string[] $headers Header lines.
      * @param string $body Request body ('' for GET).
      * @param int $timeout Seconds.
-     * @return array{status: int, body: string, error: string}
+     * @return array{status: int, body: string, error: string, errno: int}
      */
     public function request(string $method, string $url, array $headers, string $body, int $timeout): array {
         global $CFG;
@@ -71,6 +71,7 @@ final class curl_http_client implements http_client {
             'status' => $errno ? 0 : (int)(is_array($info) ? ($info['http_code'] ?? 0) : 0),
             'body' => $errno ? '' : substr((string)$response, 0, self::MAX_BODY),
             'error' => $errno ? ((string)$curl->error !== '' ? (string)$curl->error : 'cURL error ' . $errno) : '',
+            'errno' => $errno,
         ];
     }
 }

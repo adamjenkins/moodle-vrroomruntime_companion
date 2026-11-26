@@ -27,6 +27,7 @@
 
 use vrroomruntime_companion\local\config;
 use vrroomruntime_companion\local\connection_tester;
+use vrroomruntime_companion\local\token_service;
 
 require_once(__DIR__ . '/../../../../config.php');
 require_once($CFG->libdir . '/adminlib.php');
@@ -43,6 +44,9 @@ if (data_submitted()) {
 echo $OUTPUT->header();
 echo $OUTPUT->heading(s(get_string('testconnection', $component)));
 echo html_writer::tag('p', s(get_string('testintro', $component)));
+$settingsurl = new moodle_url('/admin/settings.php', ['section' => 'vrroomruntimesettingcompanion']);
+echo html_writer::tag('p', html_writer::link($settingsurl, s(get_string('testbacktosettings', $component)))
+    . ' · ' . html_writer::link(config::INSTALL_URL, s(get_string('testinstallguide', $component))));
 
 // The addresses in use (never the secrets).
 $none = get_string('none');
@@ -85,7 +89,7 @@ if ($results !== null) {
     echo html_writer::table($table);
 }
 
-// The browser check (only with an address to connect to).
+// The browser checks (only with an address to connect to).
 $syncurl = config::sync_url();
 if ($syncurl !== '') {
     echo html_writer::start_div('mt-4', ['id' => 'vrroom-companion-browsertest']);
@@ -96,7 +100,27 @@ if ($syncurl !== '') {
     );
     echo html_writer::tag('p', '', ['role' => 'status', 'class' => 'mt-2', 'data-region' => 'vrroom-companion-browserstatus']);
     echo html_writer::end_div();
-    $PAGE->requires->js_call_amd('vrroomruntime_companion/testconnection', 'init', ['vrroom-companion-browsertest', $syncurl]);
+
+    // The voice check needs a short-lived token for a throwaway room of one.
+    $voiceid = '';
+    $livekittoken = '';
+    if (config::voice_configured()) {
+        $voiceid = 'vrroom-companion-voicetest';
+        $livekittoken = token_service::livekit_test_token()['token'];
+        echo html_writer::start_div('mt-3', ['id' => $voiceid]);
+        echo html_writer::tag(
+            'button',
+            s(get_string('testvoice', $component)),
+            ['type' => 'button', 'class' => 'btn btn-secondary', 'data-action' => 'vrroom-companion-voicetest']
+        );
+        echo html_writer::tag('p', '', ['role' => 'status', 'class' => 'mt-2', 'data-region' => 'vrroom-companion-voicestatus']);
+        echo html_writer::end_div();
+    }
+    $PAGE->requires->js_call_amd(
+        'vrroomruntime_companion/testconnection',
+        'init',
+        ['vrroom-companion-browsertest', $syncurl, $voiceid, config::livekit_url(), $livekittoken]
+    );
 }
 
 echo $OUTPUT->footer();

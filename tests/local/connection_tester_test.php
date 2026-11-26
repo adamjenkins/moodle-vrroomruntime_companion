@@ -71,9 +71,9 @@ final class connection_tester_test extends \advanced_testcase {
         set_config('secret', '', 'vrroomruntime_companion');
         $results = $this->run_tester(fn() => $this->fail_request());
         $this->assertSame(['settings', 'health', 'challenge', 'livekit', 'livekitauth'], array_column($results, 'check'));
-        $this->assert_result($results, 'settings', 'fail', get_string('notconfigured', 'vrroomruntime_companion'));
-        $this->assert_result($results, 'health', 'skip', '');
-        $this->assert_result($results, 'challenge', 'skip', '');
+        $this->assert_result($results, 'settings', 'fail', get_string('testdetail_notconfigured', 'vrroomruntime_companion'));
+        $this->assert_result($results, 'health', 'skip', $this->skipped());
+        $this->assert_result($results, 'challenge', 'skip', $this->skipped());
         $novoice = get_string('testdetail_novoice', 'vrroomruntime_companion');
         $this->assert_result($results, 'livekit', 'skip', $novoice);
         $this->assert_result($results, 'livekitauth', 'skip', $novoice);
@@ -100,11 +100,81 @@ final class connection_tester_test extends \advanced_testcase {
             $results = $this->run_tester(fn() => $response);
             $this->assert_result($results, 'settings', 'ok', '');
             $this->assert_result($results, 'health', 'fail', $detail);
-            $this->assert_result($results, 'challenge', 'skip', '');
+            $this->assert_result($results, 'challenge', 'skip', $this->skipped());
             $this->assertCount(1, $this->requests);
             $this->assertSame('GET', $this->requests[0]['method']);
             $this->assertSame('https://companion.example.org/healthz', $this->requests[0]['url']);
         }
+    }
+
+    /**
+     * Failures that say what to do: redirects, a wrong path, a proxy whose service is down, and
+     * cURL errors by number (TLS, DNS, refused, timeout).
+     */
+    public function test_failures_with_advice(): void {
+        $component = 'vrroomruntime_companion';
+        $cases = [
+            [['status' => 301, 'body' => '', 'error' => ''], get_string('testdetail_redirect', $component, 301)],
+            [['status' => 308, 'body' => '', 'error' => ''], get_string('testdetail_redirect', $component, 308)],
+            [['status' => 404, 'body' => '', 'error' => ''], get_string('testdetail_notfound', $component)],
+            [['status' => 502, 'body' => '', 'error' => ''], get_string('testdetail_proxydown', $component, 502)],
+            [['status' => 503, 'body' => '', 'error' => ''], get_string('testdetail_proxydown', $component, 503)],
+            [['status' => 0, 'body' => '', 'error' => 'SSL certificate problem', 'errno' => 60],
+                get_string('testdetail_tls', $component, 'SSL certificate problem')],
+            [['status' => 0, 'body' => '', 'error' => 'Could not resolve host', 'errno' => 6],
+                get_string('testdetail_dns', $component, 'Could not resolve host')],
+            [['status' => 0, 'body' => '', 'error' => 'Connection refused', 'errno' => 7],
+                get_string('testdetail_refused', $component, 'Connection refused')],
+            [['status' => 0, 'body' => '', 'error' => 'Operation timed out', 'errno' => 28],
+                get_string('testdetail_timeout', $component, 'Operation timed out')],
+            [['status' => 0, 'body' => '', 'error' => 'Something else', 'errno' => 99],
+                get_string('testdetail_network', $component, 'Something else')],
+        ];
+        foreach ($cases as [$response, $detail]) {
+            $results = $this->run_tester(fn() => $response);
+            $this->assert_result($results, 'health', 'fail', $detail);
+            $this->assert_result($results, 'challenge', 'skip', $this->skipped());
+        }
+    }
+
+    /**
+     * An unencrypted companion or LiveKit address on an https site fails the settings check, because
+     * browsers would refuse it; nothing is requested.
+     */
+    public function test_mixed_content(): void {
+        global $CFG;
+        $CFG->wwwroot = 'https://www.example.com/moodle';
+        set_config('url', 'http://companion.example.org', 'vrroomruntime_companion');
+        $results = $this->run_tester(fn() => $this->fail_request());
+        $this->assert_result($results, 'settings', 'fail', get_string(
+            'testdetail_mixedcontent',
+            'vrroomruntime_companion',
+            'http://companion.example.org'
+        ));
+        $this->assert_result($results, 'health', 'skip', $this->skipped());
+
+        // The same address on an http site (a test set-up) is fine.
+        $CFG->wwwroot = 'http://www.example.com/moodle';
+        $results = $this->run_tester(fn() => ['status' => 0, 'body' => '', 'error' => 'refused']);
+        $this->assert_result($results, 'settings', 'ok', '');
+    }
+
+    /**
+     * The features the challenge answer announces are shown, cleaned.
+     */
+    public function test_challenge_features(): void {
+        $component = 'vrroomruntime_companion';
+        $results = $this->run_tester($this->companion(fn(array $claims) => $this->answer($claims, ['features' => ['hands1']])));
+        $this->assert_result($results, 'challenge', 'ok', get_string('testdetail_features', $component, 'hands1'));
+
+        $results = $this->run_tester($this->companion(fn(array $claims) => $this->answer(
+            $claims,
+            ['features' => ['hands1', 'hands1', 'Bad Name', '<b>', 7, 'video2']]
+        )));
+        $this->assert_result($results, 'challenge', 'ok', get_string('testdetail_features', $component, 'hands1, video2'));
+
+        $results = $this->run_tester($this->companion(fn(array $claims) => $this->answer($claims, ['features' => 'hands1'])));
+        $this->assert_result($results, 'challenge', 'ok', get_string('testdetail_nofeatures', $component));
     }
 
     /**
@@ -122,7 +192,7 @@ final class connection_tester_test extends \advanced_testcase {
     public function test_challenge_ok(): void {
         $results = $this->run_tester($this->companion(fn(array $claims) => $this->answer($claims)));
         $this->assert_result($results, 'health', 'ok', '');
-        $this->assert_result($results, 'challenge', 'ok', '');
+        $this->assert_result($results, 'challenge', 'ok', get_string('testdetail_nofeatures', 'vrroomruntime_companion'));
 
         $request = $this->requests[1];
         $this->assertSame('https://companion.example.org/v1/challenge', $request['url']);
@@ -183,7 +253,7 @@ final class connection_tester_test extends \advanced_testcase {
 
         // 120 seconds off is still fine.
         $results = $this->run_tester($this->companion(fn(array $claims) => $this->answer($claims, ['ts' => self::NOW - 120])));
-        $this->assert_result($results, 'challenge', 'ok', '');
+        $this->assert_result($results, 'challenge', 'ok', get_string('testdetail_nofeatures', 'vrroomruntime_companion'));
 
         // A MAC over another issuer.
         $results = $this->run_tester($this->companion(fn(array $claims) => $this->answer(
@@ -207,7 +277,7 @@ final class connection_tester_test extends \advanced_testcase {
         set_config('livekiturl', 'wss://livekit.example.org', 'vrroomruntime_companion');
         $results = $this->run_tester($companion);
         $this->assert_result($results, 'livekit', 'fail', get_string('errorlivekitincomplete', 'vrroomruntime_companion'));
-        $this->assert_result($results, 'livekitauth', 'skip', '');
+        $this->assert_result($results, 'livekitauth', 'skip', $this->skipped());
 
         set_config('livekitkey', 'APIkey123', 'vrroomruntime_companion');
         set_config('livekitsecret', self::LIVEKIT_SECRET, 'vrroomruntime_companion');
@@ -220,7 +290,7 @@ final class connection_tester_test extends \advanced_testcase {
             return $companion($method, $url, $headers);
         });
         $this->assert_result($results, 'livekit', 'fail', get_string('testdetail_network', 'vrroomruntime_companion', 'timeout'));
-        $this->assert_result($results, 'livekitauth', 'skip', '');
+        $this->assert_result($results, 'livekitauth', 'skip', $this->skipped());
 
         // Key refused.
         $results = $this->run_tester(function (string $method, string $url, array $headers) use ($companion) {
@@ -335,7 +405,7 @@ final class connection_tester_test extends \advanced_testcase {
      * A challenge answer as vrroom-sync makes it, with optional changes.
      *
      * @param array $claims The verified test token's claims.
-     * @param array $change Overrides: secret, nonce, ts, iss.
+     * @param array $change Overrides: secret, nonce, ts, iss, features.
      * @return array The response.
      */
     private function answer(array $claims, array $change = []): array {
@@ -343,8 +413,12 @@ final class connection_tester_test extends \advanced_testcase {
         $ts = $change['ts'] ?? self::NOW;
         $iss = $change['iss'] ?? $claims['iss'];
         $mac = hash_hmac('sha256', "vrroom-sync/challenge/1\n{$nonce}\n{$iss}\n{$ts}", $change['secret'] ?? self::SECRET);
-        return ['status' => 200, 'error' => '', 'body' => json_encode(['service' => 'vrroom-sync', 'protocol' => 1,
-            'version' => '0.1.0', 'nonce' => $nonce, 'ts' => $ts, 'livekitadmin' => false, 'mac' => $mac])];
+        $answer = ['service' => 'vrroom-sync', 'protocol' => 1, 'version' => '0.1.0', 'nonce' => $nonce, 'ts' => $ts,
+            'livekitadmin' => false, 'mac' => $mac];
+        if (array_key_exists('features', $change)) {
+            $answer['features'] = $change['features'];
+        }
+        return ['status' => 200, 'error' => '', 'body' => json_encode($answer)];
     }
 
     /**
@@ -362,6 +436,15 @@ final class connection_tester_test extends \advanced_testcase {
             }
         }
         $this->fail('No Bearer token in the request.');
+    }
+
+    /**
+     * The detail of a check that was not run because the one before failed.
+     *
+     * @return string
+     */
+    private function skipped(): string {
+        return get_string('testdetail_skipped', 'vrroomruntime_companion');
     }
 
     /**
