@@ -128,7 +128,7 @@ final class runtime_test extends \advanced_testcase {
 
         $live = $config['live'];
         $this->assertSame(['available', 'canjoin', 'reason', 'transport', 'transportmodule', 'cmid', 'attemptid',
-            'maxpeers', 'groups', 'defaultgroupid', 'selfname', 'voice', 'notice'], array_keys($live));
+            'maxpeers', 'groups', 'defaultgroupid', 'selfname', 'voice', 'notice', 'noticeshort'], array_keys($live));
         $this->assertTrue($live['available']);
         $this->assertTrue($live['canjoin']);
         $this->assertSame('companion', $live['transport']);

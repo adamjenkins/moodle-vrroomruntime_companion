@@ -95,6 +95,7 @@ final class access_test extends \advanced_testcase {
             'selfname' => '',
             'voice' => false,
             'notice' => get_string('livenotice', 'vrroomruntime_companion'),
+            'noticeshort' => get_string('livenoticeshort', 'vrroomruntime_companion'),
         ], access::launch_block($cm, $context, $vrroom, $attempt, $student));
     }
 

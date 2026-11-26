@@ -35,7 +35,7 @@
  *
  * Nothing about tokens or names is logged; core/log receives close codes and states only.
  * Beyond the Phase 3 interface: state events carry a plain-language 'message' for the student
- * (empty when the controller's own text fits), a 'voice' event {available, reason, message} says
+ * (empty when the controller's own text fits), a 'voice' event {available, reason, message, brief} says
  * when the voice server cannot be reached (so the microphone reaches nobody), and the features the
  * companion announced (e.g. 'hands1') are in capabilities, joinInfo() and hasFeature().
  *
@@ -127,15 +127,24 @@ const MESSAGE_KEYS = Object.freeze({
     }),
 });
 
-/** Messages of the voice event, by reason. */
+/** Messages of the voice event, by reason: the panel's detail. */
 const VOICE_MESSAGE_KEYS = Object.freeze({
     unreachable: 'voiceunreachable',
+});
+
+/**
+ * Short messages of the voice event, by reason: for the 3D view itself (a notice in the scene and
+ * a badge), which is all a student sees in fullscreen or in a headset.
+ */
+const VOICE_SHORT_KEYS = Object.freeze({
+    unreachable: 'voiceunreachableshort',
 });
 
 /** Every string key above, loaded once per page. */
 const MESSAGE_STRINGS = Array.from(new Set([].concat(
     ...Object.values(MESSAGE_KEYS).map((keys) => Object.values(keys)),
-    Object.values(VOICE_MESSAGE_KEYS)
+    Object.values(VOICE_MESSAGE_KEYS),
+    Object.values(VOICE_SHORT_KEYS)
 )));
 
 /** @type {Promise<Object<string, string>>|null} key → text, loaded on first use */
@@ -454,7 +463,8 @@ class CompanionTransport extends Transport {
     }
 
     /**
-     * Change the voice state and tell listeners (event 'voice' {available, reason, message}).
+     * Change the voice state and tell listeners (event 'voice' {available, reason, message, brief}:
+     * message for the panel, brief for the 3D view).
      * Sent only on a change: available after the voice room connected, not available when it
      * could not connect or was lost (the transport keeps retrying, at most once per 30 s).
      *
@@ -466,9 +476,17 @@ class CompanionTransport extends Transport {
             return;
         }
         this.voiceok = available;
-        const key = Object.prototype.hasOwnProperty.call(VOICE_MESSAGE_KEYS, reason) ? VOICE_MESSAGE_KEYS[reason] : '';
+        const text = (keys) => {
+            const key = Object.prototype.hasOwnProperty.call(keys, reason) ? keys[reason] : '';
+            return key && messages[key] ? messages[key] : '';
+        };
         Log.debug(LOGPREFIX + 'voice ' + (available ? 'available' : 'unavailable (' + reason + ')'));
-        this.emit('voice', {available: available, reason: reason, message: key && messages[key] ? messages[key] : ''});
+        this.emit('voice', {
+            available: available,
+            reason: reason,
+            message: text(VOICE_MESSAGE_KEYS),
+            brief: text(VOICE_SHORT_KEYS),
+        });
     }
 
     /**

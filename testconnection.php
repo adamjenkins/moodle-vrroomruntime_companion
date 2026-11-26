@@ -70,6 +70,14 @@ echo html_writer::tag(
 echo html_writer::end_tag('form');
 
 if ($results !== null) {
+    // One line first: everything passed, or the first problem.
+    $verdict = connection_tester::verdict($results);
+    echo html_writer::div(
+        html_writer::tag('strong', s($verdict['text'])),
+        'alert ' . ($verdict['ok'] ? 'alert-success' : 'alert-danger'),
+        ['role' => 'status']
+    );
+
     $statuses = [
         connection_tester::STATUS_OK => ['testok', 'badge bg-success'],
         connection_tester::STATUS_FAIL => ['testfail', 'badge bg-danger'],
@@ -77,13 +85,27 @@ if ($results !== null) {
     ];
     $table = new html_table();
     $table->attributes['class'] = 'generaltable';
-    $table->head = [s(get_string('check')), s(get_string('status')), s(get_string('details'))];
+    $table->head = [
+        s(get_string('check')),
+        s(get_string('status')),
+        s(get_string('testcolwhat', $component)),
+        s(get_string('testcolfix', $component)),
+    ];
     foreach ($results as $result) {
         [$statuskey, $badgeclass] = $statuses[$result['status']];
+        $what = s($result['detail']);
+        if ($result['raw'] !== '') {
+            $what .= html_writer::div(s(get_string('testtechnical', $component, $result['raw'])), 'small text-muted mt-1');
+        }
+        $fix = '';
+        if ($result['fix']) {
+            $fix = html_writer::alist(array_map('s', $result['fix']), ['class' => 'mb-0 ps-3'], 'ol');
+        }
         $table->data[] = [
             s(get_string('testcheck_' . $result['check'], $component)),
             html_writer::span(s(get_string($statuskey, $component)), $badgeclass),
-            s($result['detail']),
+            $what,
+            $fix,
         ];
     }
     echo html_writer::table($table);

@@ -10,6 +10,8 @@
 - The browser check on the test page tells apart a blocked insecure address, no answer, a failed connection and a server that is not the companion; a new check tests voice from the administrator's own browser.
 - The settings page links to the companion stack's installation guide, and the test page links back to the settings.
 - The plugin has an icon on the plugins page.
+- The connection test starts with a one-line verdict ("1 problem: …"). Each row then says what is wrong in one sentence and what to do as numbered steps; the technical error text comes last, in small print.
+- The live room gets a one-line version of its privacy notice, for a panel that shows the full text behind "More", and a short voice warning for the 3D view itself (fullscreen and headsets).
 - Two people joining at the very same moment on a new site no longer get different pseudonym salts.
 
 ## 0.1.2 (2026-11-15) — ALPHA

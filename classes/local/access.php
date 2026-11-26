@@ -90,7 +90,8 @@ final class access {
     }
 
     /**
-     * The live block of the launch config (PHASE3-CONTRACT §3.1, plus voice and notice).
+     * The live block of the launch config (PHASE3-CONTRACT §3.1, plus voice and notice). noticeshort
+     * is the notice's first line, for a panel that shows the rest behind "More".
      *
      * @param \cm_info $cm Course module.
      * @param \context_module $context Module context.
@@ -120,6 +121,7 @@ final class access {
             'selfname' => '',
             'voice' => false,
             'notice' => get_string('livenotice', config::COMPONENT),
+            'noticeshort' => get_string('livenoticeshort', config::COMPONENT),
         ];
         if (!self::is_available($vrroom)) {
             return $block;

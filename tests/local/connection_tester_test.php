@@ -120,21 +120,63 @@ final class connection_tester_test extends \advanced_testcase {
             [['status' => 502, 'body' => '', 'error' => ''], get_string('testdetail_proxydown', $component, 502)],
             [['status' => 503, 'body' => '', 'error' => ''], get_string('testdetail_proxydown', $component, 503)],
             [['status' => 0, 'body' => '', 'error' => 'SSL certificate problem', 'errno' => 60],
-                get_string('testdetail_tls', $component, 'SSL certificate problem')],
+                get_string('testdetail_tls', $component)],
             [['status' => 0, 'body' => '', 'error' => 'Could not resolve host', 'errno' => 6],
-                get_string('testdetail_dns', $component, 'Could not resolve host')],
+                get_string('testdetail_dns', $component)],
             [['status' => 0, 'body' => '', 'error' => 'Connection refused', 'errno' => 7],
-                get_string('testdetail_refused', $component, 'Connection refused')],
+                get_string('testdetail_refused', $component)],
             [['status' => 0, 'body' => '', 'error' => 'Operation timed out', 'errno' => 28],
-                get_string('testdetail_timeout', $component, 'Operation timed out')],
+                get_string('testdetail_timeout', $component)],
             [['status' => 0, 'body' => '', 'error' => 'Something else', 'errno' => 99],
-                get_string('testdetail_network', $component, 'Something else')],
+                get_string('testdetail_network', $component)],
         ];
         foreach ($cases as [$response, $detail]) {
             $results = $this->run_tester(fn() => $response);
             $this->assert_result($results, 'health', 'fail', $detail);
             $this->assert_result($results, 'challenge', 'skip', $this->skipped());
+            // Every failure here comes with at least one step to fix it; the cURL text is kept apart.
+            $health = $this->find_result($results, 'health');
+            $this->assertNotEmpty($health['fix'], $detail);
+            $this->assertSame($response['error'], $health['raw']);
+            $this->assertStringNotContainsString($response['error'] ?: 'x-none', $health['detail']);
         }
+    }
+
+    /**
+     * Fix steps come from the numbered strings, in order, with the value filled in.
+     */
+    public function test_fix_steps(): void {
+        $component = 'vrroomruntime_companion';
+        $this->assertSame([
+            get_string('testfix_tls1', $component),
+            get_string('testfix_tls2', $component),
+            get_string('testfix_tls3', $component),
+        ], connection_tester::fix_steps('tls'));
+        $steps = connection_tester::fix_steps('forbidden', 'https://moodle.example.org');
+        $this->assertCount(2, $steps);
+        $this->assertStringContainsString('https://moodle.example.org', $steps[0]);
+        $this->assertSame([], connection_tester::fix_steps('nosuchkind'));
+    }
+
+    /**
+     * The verdict line: all passed, one problem, or several (naming the first).
+     */
+    public function test_verdict(): void {
+        $component = 'vrroomruntime_companion';
+        $ok = ['check' => 'settings', 'status' => 'ok', 'detail' => '', 'fix' => [], 'raw' => ''];
+        $skip = ['check' => 'health', 'status' => 'skip', 'detail' => 'x', 'fix' => [], 'raw' => ''];
+        $fail1 = ['check' => 'health', 'status' => 'fail', 'detail' => 'First problem.', 'fix' => [], 'raw' => ''];
+        $fail2 = ['check' => 'livekit', 'status' => 'fail', 'detail' => 'Second problem.', 'fix' => [], 'raw' => ''];
+
+        $expected = ['ok' => true, 'text' => get_string('testverdict_ok', $component)];
+        $this->assertSame($expected, connection_tester::verdict([$ok, $skip]));
+
+        $expected = ['ok' => false, 'text' => get_string('testverdict_one', $component, 'First problem.')];
+        $this->assertSame($expected, connection_tester::verdict([$ok, $fail1, $skip]));
+
+        $many = (object)['count' => 2, 'first' => 'First problem.'];
+        $expected = ['ok' => false, 'text' => get_string('testverdict_many', $component, $many)];
+        $this->assertSame($expected, connection_tester::verdict([$fail1, $fail2]));
     }
 
     /**
@@ -221,7 +263,7 @@ final class connection_tester_test extends \advanced_testcase {
             'fail',
             get_string('testdetail_forbidden', 'vrroomruntime_companion', config::issuer())
         );
-        $this->assertStringContainsString(config::issuer(), $this->find_result($results, 'challenge')['detail']);
+        $this->assertStringContainsString(config::issuer(), $this->find_result($results, 'challenge')['fix'][0]);
 
         $results = $this->run_tester($this->companion(fn() => ['status' => 429, 'body' => '', 'error' => '']));
         $this->assert_result($results, 'challenge', 'fail', get_string('testdetail_http', 'vrroomruntime_companion', 429));
@@ -276,7 +318,7 @@ final class connection_tester_test extends \advanced_testcase {
 
         set_config('livekiturl', 'wss://livekit.example.org', 'vrroomruntime_companion');
         $results = $this->run_tester($companion);
-        $this->assert_result($results, 'livekit', 'fail', get_string('errorlivekitincomplete', 'vrroomruntime_companion'));
+        $this->assert_result($results, 'livekit', 'fail', get_string('testdetail_livekitincomplete', 'vrroomruntime_companion'));
         $this->assert_result($results, 'livekitauth', 'skip', $this->skipped());
 
         set_config('livekitkey', 'APIkey123', 'vrroomruntime_companion');
@@ -303,7 +345,8 @@ final class connection_tester_test extends \advanced_testcase {
             return $companion($method, $url, $headers);
         });
         $this->assert_result($results, 'livekit', 'ok', '');
-        $this->assert_result($results, 'livekitauth', 'fail', get_string('testdetail_unauthorised', 'vrroomruntime_companion'));
+        $refused = get_string('testdetail_livekitunauthorised', 'vrroomruntime_companion');
+        $this->assert_result($results, 'livekitauth', 'fail', $refused);
 
         // Everything passes.
         $this->requests = [];

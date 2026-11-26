@@ -11,6 +11,8 @@ All notable changes to this plugin are documented here. The format follows
 - Failure reasons `sessionexpired`, `refused`, `servererror` and `mismatch`; after three protocol closes (4000) in a row, each within 30 s of its welcome, the transport leaves with `mismatch` instead of reconnecting.
 - Connection test: settings check for mixed content; advice for HTTP 301/302/303/307/308, 404, 502/503/504 and cURL TLS, DNS, refused and timeout errors (`http_client` answers may carry `errno`); challenge features shown; skipped checks explained; a browser voice check with a short-lived LiveKit token for a throwaway room of one (`token_service::livekit_test_token()`).
 - `pix/icon.svg`; `config::INSTALL_URL`, linked from the settings heading and the test page.
+- Test results carry `fix` (steps from the strings `testfix_<kind>1…`) and `raw` (technical text) beside `detail`; `connection_tester::verdict()` and `fix_steps()`; the test page leads with the verdict and shows "What is wrong" and "What to do" columns.
+- Launch block `noticeshort` (string `livenoticeshort`); the `voice` event also carries `brief` (string `voiceunreachableshort`) for the 3D view.
 
 ### Changed
 

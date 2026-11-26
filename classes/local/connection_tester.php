@@ -82,7 +82,7 @@ final class connection_tester {
      * Run every check.
      *
      * @param int|null $now Current time.
-     * @return array<int, array{check: string, status: string, detail: string}> in check order
+     * @return array<int, array> in check order: each {check, status, detail, fix (steps), raw (technical text)}
      */
     public function run(?int $now = null): array {
         $now = $now ?? time();
@@ -103,7 +103,7 @@ final class connection_tester {
             return $results;
         }
         if (!config::livekit_configured()) {
-            $results[] = $this->fail('livekit', get_string('errorlivekitincomplete', config::COMPONENT));
+            $results[] = $this->fail('livekit', $this->problem('livekitincomplete'));
             $results[] = $this->skipped('livekitauth');
             return $results;
         }
@@ -117,16 +117,16 @@ final class connection_tester {
      * The settings are complete, and browsers will be allowed to use the addresses: an https site
      * cannot open ws:// connections (browsers block them as mixed content).
      *
-     * @return array{check: string, status: string, detail: string}
+     * @return array{check: string, status: string, detail: string, fix: string[], raw: string}
      */
     private function check_settings(): array {
         if (!config::is_configured()) {
-            return $this->fail('settings', get_string('testdetail_notconfigured', config::COMPONENT));
+            return $this->fail('settings', $this->problem('notconfigured'));
         }
         if (str_starts_with(config::issuer(), 'https://')) {
             foreach ([config::base_url(), config::livekit_url()] as $url) {
                 if (str_starts_with($url, 'http://') || str_starts_with($url, 'ws://')) {
-                    return $this->fail('settings', get_string('testdetail_mixedcontent', config::COMPONENT, $url));
+                    return $this->fail('settings', $this->problem('mixedcontent', $url));
                 }
             }
         }
@@ -136,7 +136,7 @@ final class connection_tester {
     /**
      * The companion service answers its health address.
      *
-     * @return array{check: string, status: string, detail: string}
+     * @return array{check: string, status: string, detail: string, fix: string[], raw: string}
      */
     private function check_health(): array {
         $response = $this->client->request(
@@ -162,7 +162,7 @@ final class connection_tester {
      * The companion service answers the challenge with the right MAC.
      *
      * @param int $now Current time.
-     * @return array{check: string, status: string, detail: string}
+     * @return array{check: string, status: string, detail: string, fix: string[], raw: string}
      */
     private function check_challenge(int $now): array {
         $test = token_service::test_token($now);
@@ -174,10 +174,10 @@ final class connection_tester {
             self::TIMEOUT
         );
         if ($response['status'] === 401) {
-            return $this->fail('challenge', get_string('testdetail_unauthorised', config::COMPONENT));
+            return $this->fail('challenge', $this->problem('unauthorised'));
         }
         if ($response['status'] === 403) {
-            return $this->fail('challenge', get_string('testdetail_forbidden', config::COMPONENT, config::issuer()));
+            return $this->fail('challenge', $this->problem('forbidden', config::issuer()));
         }
         $problem = $this->transport_problem($response);
         if ($problem !== null) {
@@ -192,23 +192,23 @@ final class connection_tester {
             !isset($data['nonce'], $data['ts'], $data['mac']) || !is_string($data['nonce']) || !is_int($data['ts'])
                 || !is_string($data['mac'])
         ) {
-            return $this->fail('challenge', get_string('testdetail_invalid', config::COMPONENT));
+            return $this->fail('challenge', $this->problem('invalid'));
         }
         if (!hash_equals($test['nonce'], $data['nonce'])) {
-            return $this->fail('challenge', get_string('testdetail_badmac', config::COMPONENT));
+            return $this->fail('challenge', $this->problem('badmac'));
         }
         $expected = token_service::challenge_mac($test['nonce'], config::issuer(), $data['ts']);
         if (!hash_equals($expected, strtolower($data['mac']))) {
-            return $this->fail('challenge', get_string('testdetail_badmac', config::COMPONENT));
+            return $this->fail('challenge', $this->problem('badmac'));
         }
         if (abs($data['ts'] - $now) > self::MAX_CLOCK_SKEW) {
-            return $this->fail('challenge', get_string('testdetail_clock', config::COMPONENT));
+            return $this->fail('challenge', $this->problem('clock'));
         }
         $features = self::features($data['features'] ?? null);
         $detail = $features
             ? get_string('testdetail_features', config::COMPONENT, implode(', ', $features))
             : get_string('testdetail_nofeatures', config::COMPONENT);
-        return ['check' => 'challenge', 'status' => self::STATUS_OK, 'detail' => $detail];
+        return ['check' => 'challenge', 'status' => self::STATUS_OK, 'detail' => $detail, 'fix' => [], 'raw' => ''];
     }
 
     /**
@@ -233,7 +233,7 @@ final class connection_tester {
     /**
      * The LiveKit server answers.
      *
-     * @return array{check: string, status: string, detail: string}
+     * @return array{check: string, status: string, detail: string, fix: string[], raw: string}
      */
     private function check_livekit(): array {
         $response = $this->client->request('GET', config::livekit_http_url() . '/', [], '', self::TIMEOUT);
@@ -245,7 +245,7 @@ final class connection_tester {
      * The LiveKit server accepts a token made with the API key and secret (Twirp ListRooms).
      *
      * @param int $now Current time.
-     * @return array{check: string, status: string, detail: string}
+     * @return array{check: string, status: string, detail: string, fix: string[], raw: string}
      */
     private function check_livekit_auth(int $now): array {
         $token = token_service::livekit_admin_token(['roomList' => true], $now);
@@ -257,7 +257,7 @@ final class connection_tester {
             self::TIMEOUT
         );
         if ($response['status'] === 401 || $response['status'] === 403) {
-            return $this->fail('livekitauth', get_string('testdetail_unauthorised', config::COMPONENT));
+            return $this->fail('livekitauth', $this->problem('livekitunauthorised'));
         }
         $problem = $this->transport_problem($response);
         return $problem === null ? $this->ok('livekitauth') : $this->fail('livekitauth', $problem);
@@ -268,37 +268,32 @@ final class connection_tester {
      * what is probably wrong and what to do about it.
      *
      * @param array $response The client's answer (errno: the cURL error number, when known).
-     * @return string|null Plain-text detail, or null for HTTP 200.
+     * @return array|null A problem (see problem()), or null for HTTP 200.
      */
-    private function transport_problem(array $response): ?string {
+    private function transport_problem(array $response): ?array {
         $status = (int)($response['status'] ?? 0);
         if ($status === 0) {
             $error = (string)($response['error'] ?? '');
             $errno = (int)($response['errno'] ?? 0);
+            $kinds = [self::CURL_DNS => 'dns', self::CURL_REFUSED => 'refused', self::CURL_TIMEOUT => 'timeout'];
             if (in_array($errno, self::CURL_TLS_ERRORS, true)) {
-                return get_string('testdetail_tls', config::COMPONENT, $error);
+                $kind = 'tls';
+            } else {
+                $kind = $kinds[$errno] ?? 'network';
             }
-            $keys = [
-                self::CURL_DNS => 'testdetail_dns',
-                self::CURL_REFUSED => 'testdetail_refused',
-                self::CURL_TIMEOUT => 'testdetail_timeout',
-            ];
-            if (isset($keys[$errno])) {
-                return get_string($keys[$errno], config::COMPONENT, $error);
-            }
-            return get_string('testdetail_network', config::COMPONENT, $error);
+            return $this->problem($kind, null, $error);
         }
         if (in_array($status, [301, 302, 303, 307, 308], true)) {
-            return get_string('testdetail_redirect', config::COMPONENT, $status);
+            return $this->problem('redirect', $status);
         }
         if ($status === 404) {
-            return get_string('testdetail_notfound', config::COMPONENT);
+            return $this->problem('notfound');
         }
         if (in_array($status, [502, 503, 504], true)) {
-            return get_string('testdetail_proxydown', config::COMPONENT, $status);
+            return $this->problem('proxydown', $status);
         }
         if ($status !== 200) {
-            return get_string('testdetail_http', config::COMPONENT, $status);
+            return $this->problem('http', $status);
         }
         return null;
     }
@@ -307,18 +302,18 @@ final class connection_tester {
      * The problem with a companion answer's identity: not vrroom-sync, or another protocol.
      *
      * @param mixed $data The decoded JSON.
-     * @return string|null Plain-text detail, or null when it is vrroom-sync protocol 1.
+     * @return array|null A problem (see problem()), or null when it is vrroom-sync protocol 1.
      */
-    private function service_problem($data): ?string {
+    private function service_problem($data): ?array {
         if (!is_array($data) || ($data['service'] ?? null) !== self::SERVICE) {
-            return get_string('testdetail_invalid', config::COMPONENT);
+            return $this->problem('invalid');
         }
         $protocol = $data['protocol'] ?? null;
         if ($protocol !== self::PROTOCOL) {
             if (!is_int($protocol) && !is_string($protocol)) {
-                return get_string('testdetail_invalid', config::COMPONENT);
+                return $this->problem('invalid');
             }
-            return get_string('testdetail_protocol', config::COMPONENT, \core_text::substr((string)$protocol, 0, 20));
+            return $this->problem('protocol', \core_text::substr((string)$protocol, 0, 20));
         }
         return null;
     }
@@ -327,21 +322,76 @@ final class connection_tester {
      * A passed check.
      *
      * @param string $check The check name.
-     * @return array{check: string, status: string, detail: string}
+     * @return array{check: string, status: string, detail: string, fix: string[], raw: string}
      */
     private function ok(string $check): array {
-        return ['check' => $check, 'status' => self::STATUS_OK, 'detail' => ''];
+        return ['check' => $check, 'status' => self::STATUS_OK, 'detail' => '', 'fix' => [], 'raw' => ''];
     }
 
     /**
-     * A failed check.
+     * A problem found by a check: its kind (the strings testdetail_<kind> and testfix_<kind>1, 2…),
+     * the value the strings name, and the technical text of the error, if any.
+     *
+     * @param string $kind The kind of problem.
+     * @param mixed $a The value for the strings' {$a}.
+     * @param string $raw Technical text (a cURL error), shown small and last.
+     * @return array{kind: string, a: mixed, raw: string}
+     */
+    private function problem(string $kind, $a = null, string $raw = ''): array {
+        return ['kind' => $kind, 'a' => $a, 'raw' => $raw];
+    }
+
+    /**
+     * A failed check: what is wrong (one sentence), what to do (steps) and the technical text.
      *
      * @param string $check The check name.
-     * @param string $detail Plain-text reason.
-     * @return array{check: string, status: string, detail: string}
+     * @param array $problem From problem().
+     * @return array{check: string, status: string, detail: string, fix: string[], raw: string}
      */
-    private function fail(string $check, string $detail): array {
-        return ['check' => $check, 'status' => self::STATUS_FAIL, 'detail' => $detail];
+    private function fail(string $check, array $problem): array {
+        return [
+            'check' => $check,
+            'status' => self::STATUS_FAIL,
+            'detail' => get_string('testdetail_' . $problem['kind'], config::COMPONENT, $problem['a']),
+            'fix' => self::fix_steps($problem['kind'], $problem['a']),
+            'raw' => $problem['raw'],
+        ];
+    }
+
+    /**
+     * The steps that fix a kind of problem: the strings testfix_<kind>1, testfix_<kind>2… that exist.
+     *
+     * @param string $kind The kind of problem.
+     * @param mixed $a The value for the strings' {$a}.
+     * @return string[]
+     */
+    public static function fix_steps(string $kind, $a = null): array {
+        $strings = get_string_manager();
+        $steps = [];
+        for ($i = 1; $i <= 9 && $strings->string_exists('testfix_' . $kind . $i, config::COMPONENT); $i++) {
+            $steps[] = get_string('testfix_' . $kind . $i, config::COMPONENT, $a);
+        }
+        return $steps;
+    }
+
+    /**
+     * One line that sums up the results, for the top of the page.
+     *
+     * @param array $results From run().
+     * @return array{ok: bool, text: string}
+     */
+    public static function verdict(array $results): array {
+        $failed = array_values(array_filter($results, fn(array $r) => $r['status'] === self::STATUS_FAIL));
+        if (!$failed) {
+            return ['ok' => true, 'text' => get_string('testverdict_ok', config::COMPONENT)];
+        }
+        if (count($failed) === 1) {
+            return ['ok' => false, 'text' => get_string('testverdict_one', config::COMPONENT, $failed[0]['detail'])];
+        }
+        return ['ok' => false, 'text' => get_string('testverdict_many', config::COMPONENT, (object)[
+            'count' => count($failed),
+            'first' => $failed[0]['detail'],
+        ])];
     }
 
     /**
@@ -349,17 +399,17 @@ final class connection_tester {
      *
      * @param string $check The check name.
      * @param string $detail Plain-text reason.
-     * @return array{check: string, status: string, detail: string}
+     * @return array{check: string, status: string, detail: string, fix: string[], raw: string}
      */
     private function skip(string $check, string $detail): array {
-        return ['check' => $check, 'status' => self::STATUS_SKIP, 'detail' => $detail];
+        return ['check' => $check, 'status' => self::STATUS_SKIP, 'detail' => $detail, 'fix' => [], 'raw' => ''];
     }
 
     /**
      * A check that was not run because the one it needs failed.
      *
      * @param string $check The check name.
-     * @return array{check: string, status: string, detail: string}
+     * @return array{check: string, status: string, detail: string, fix: string[], raw: string}
      */
     private function skipped(string $check): array {
         return $this->skip($check, get_string('testdetail_skipped', config::COMPONENT));
