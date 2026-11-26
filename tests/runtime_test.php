@@ -49,31 +49,38 @@ final class runtime_test extends \advanced_testcase {
     }
 
     /**
-     * Not ready and one user while not configured; ready with the address and the secret.
+     * Always ready (a room of one when not set up), with the room size offered so the pre-flight
+     * check can be seen; the name says when the companion is not set up.
      */
     public function test_readiness_and_capabilities(): void {
         $this->resetAfterTest();
         $runtime = new runtime();
+        $name = get_string('pluginname', 'vrroomruntime_companion');
 
         $ready = $runtime->readiness();
-        $this->assertFalse($ready->ready);
-        $this->assertSame(get_string('notconfigured', 'vrroomruntime_companion'), $ready->message);
+        $this->assertTrue($ready->ready);
+        $this->assertSame(get_string('displaynamenotconfigured', 'vrroomruntime_companion', $name), $runtime->get_display_name());
         $caps = $runtime->capabilities();
-        $this->assertSame(1, $caps->maxusers);
+        $this->assertSame(50, $caps->maxusers);
         $this->assertFalse($caps->voice);
-        $this->assertFalse($caps->avatars);
+        $this->assertTrue($caps->avatars);
         $this->assertSame(['vr', 'ar', 'mr'], $caps->xrmodes);
         $this->assertSame(['visit_zone', 'interact', 'answer_question', 'collect', 'sequence'], $caps->objectivetypes);
 
-        // A secret one character too short is not enough.
+        // A secret one character too short is not enough; voice needs the companion too.
         set_config('url', 'https://companion.example.org', 'vrroomruntime_companion');
         set_config('secret', str_repeat('x', 31), 'vrroomruntime_companion');
-        $this->assertFalse($runtime->readiness()->ready);
+        $this->configure_livekit();
+        $this->assertFalse($runtime->capabilities()->voice);
+        foreach (['livekiturl', 'livekitkey', 'livekitsecret'] as $setting) {
+            unset_config($setting, 'vrroomruntime_companion');
+        }
 
         set_config('secret', self::SECRET, 'vrroomruntime_companion');
         $ready = $runtime->readiness();
         $this->assertTrue($ready->ready);
         $this->assertSame('', $ready->message);
+        $this->assertSame($name, $runtime->get_display_name());
         $caps = $runtime->capabilities();
         $this->assertSame(50, $caps->maxusers);
         $this->assertFalse($caps->voice);

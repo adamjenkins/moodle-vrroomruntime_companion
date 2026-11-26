@@ -48,9 +48,17 @@ final class access {
      * @return bool
      */
     public static function is_available(\stdClass $vrroom): bool {
-        return config::is_configured()
-            && (int)($vrroom->livemode ?? 0) === 1
-            && (string)($vrroom->runtime ?? '') === self::RUNTIME;
+        return config::is_configured() && self::wants_live($vrroom);
+    }
+
+    /**
+     * Whether an activity asks for companion live rooms (live mode on, this run mode), set up or not.
+     *
+     * @param \stdClass $vrroom vrroom row.
+     * @return bool
+     */
+    public static function wants_live(\stdClass $vrroom): bool {
+        return (int)($vrroom->livemode ?? 0) === 1 && (string)($vrroom->runtime ?? '') === self::RUNTIME;
     }
 
     /**
@@ -91,7 +99,10 @@ final class access {
 
     /**
      * The live block of the launch config (PHASE3-CONTRACT §3.1, plus voice and notice). noticeshort
-     * is the notice's first line, for a panel that shows the rest behind "More".
+     * is the notice's first line, for a panel that shows the rest behind "More". When the activity
+     * asks for live rooms, fallback {brief, message} is what the viewer shows in a room of one: at once
+     * when the companion is not set up (available false, reason 'notconfigured'), or after a join
+     * fails because the companion cannot be reached.
      *
      * @param \cm_info $cm Course module.
      * @param \context_module $context Module context.
@@ -123,7 +134,17 @@ final class access {
             'notice' => get_string('livenotice', config::COMPONENT),
             'noticeshort' => get_string('livenoticeshort', config::COMPONENT),
         ];
+        if (self::wants_live($vrroom)) {
+            // What the viewer shows when no live room is possible: now (not set up) or after a failed join.
+            $block['fallback'] = [
+                'brief' => get_string('livesolobrief', config::COMPONENT),
+                'message' => get_string(config::is_configured() ? 'livesolofailed' : 'livesolonotconfigured', config::COMPONENT),
+            ];
+        }
         if (!self::is_available($vrroom)) {
+            if (self::wants_live($vrroom)) {
+                $block['reason'] = 'notconfigured';
+            }
             return $block;
         }
         $userid = (int)$user->id;

@@ -84,13 +84,16 @@ if ($results !== null) {
         connection_tester::STATUS_SKIP => ['testskipped', 'badge bg-secondary'],
     ];
     $table = new html_table();
-    $table->attributes['class'] = 'generaltable';
-    $table->head = [
-        s(get_string('check')),
-        s(get_string('status')),
-        s(get_string('testcolwhat', $component)),
-        s(get_string('testcolfix', $component)),
+    // On a phone the four columns are too narrow: styles.css stacks each row, with the column names
+    // (data-label) above the cells.
+    $table->attributes['class'] = 'generaltable vrroomruntime-companion-results';
+    $labels = [
+        get_string('check'),
+        get_string('status'),
+        get_string('testcolwhat', $component),
+        get_string('testcolfix', $component),
     ];
+    $table->head = array_map('s', $labels);
     foreach ($results as $result) {
         [$statuskey, $badgeclass] = $statuses[$result['status']];
         $what = s($result['detail']);
@@ -101,12 +104,22 @@ if ($results !== null) {
         if ($result['fix']) {
             $fix = html_writer::alist(array_map('s', $result['fix']), ['class' => 'mb-0 ps-3'], 'ol');
         }
-        $table->data[] = [
+        $cells = [
             s(get_string('testcheck_' . $result['check'], $component)),
             html_writer::span(s(get_string($statuskey, $component)), $badgeclass),
             $what,
             $fix,
         ];
+        $row = new html_table_row();
+        foreach ($cells as $i => $content) {
+            $cell = new html_table_cell($content);
+            $cell->attributes['data-label'] = $labels[$i];
+            if ($content === '') {
+                $cell->attributes['class'] = 'vrroomruntime-companion-empty';
+            }
+            $row->cells[] = $cell;
+        }
+        $table->data[] = $row;
     }
     echo html_writer::table($table);
 }

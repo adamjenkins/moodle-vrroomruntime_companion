@@ -44,6 +44,9 @@ final class connection_tester_test extends \advanced_testcase {
     /** @var array Requests the fake client received. */
     private array $requests = [];
 
+    /** @var connection_tester|null The tester of the last run. */
+    private ?connection_tester $tester = null;
+
     /**
      * Configure the companion service and fix the JWT clock.
      */
@@ -217,6 +220,44 @@ final class connection_tester_test extends \advanced_testcase {
 
         $results = $this->run_tester($this->companion(fn(array $claims) => $this->answer($claims, ['features' => 'hands1'])));
         $this->assert_result($results, 'challenge', 'ok', get_string('testdetail_nofeatures', $component));
+    }
+
+    /**
+     * What the companion says about itself is kept, cleaned; a refused origin fails the challenge
+     * with this site's origin in the advice; every result carries its problem kind.
+     */
+    public function test_challenge_service(): void {
+        $component = 'vrroomruntime_companion';
+        $results = $this->run_tester($this->companion(fn(array $claims) => $this->answer($claims, [
+            'features' => ['hands1'],
+            'origin' => 'allowed',
+            'limits' => ['peers' => 30, 'rooms' => 1000],
+            'status' => ['status' => 'degraded', 'livekit' => 'unreachable', 'uptime' => 5, 'rooms' => 0, 'peers' => 0],
+        ])));
+        $this->assert_result($results, 'challenge', 'ok', get_string('testdetail_features', $component, 'hands1'));
+        $this->assertSame(
+            ['features' => ['hands1'], 'origin' => 'allowed', 'peers' => 30, 'livekit' => 'unreachable'],
+            $this->tester->service_info()
+        );
+        $this->assertSame(['', '', ''], array_column(array_slice($results, 0, 3), 'kind'));
+
+        // Unknown shapes are dropped: an older companion sends none of these keys.
+        $this->run_tester($this->companion(fn(array $claims) => $this->answer($claims, [
+            'origin' => 'maybe',
+            'limits' => ['peers' => '30'],
+            'status' => ['livekit' => '<b>'],
+        ])));
+        $this->assertSame(['features' => []], $this->tester->service_info());
+
+        $results = $this->run_tester($this->companion(fn(array $claims) => $this->answer($claims, ['origin' => 'refused'])));
+        $origin = connection_tester::origin(config::issuer());
+        $this->assert_result($results, 'challenge', 'fail', get_string('testdetail_originrefused', $component, $origin));
+        $challenge = $this->find_result($results, 'challenge');
+        $this->assertSame('originrefused', $challenge['kind']);
+        $this->assertSame(get_string('testfix_originrefused1', $component, $origin), $challenge['fix'][0]);
+
+        $this->assertSame('https://example.org:8443', connection_tester::origin('https://example.org:8443/moodle'));
+        $this->assertSame('http://example.org', connection_tester::origin('http://example.org'));
     }
 
     /**
@@ -413,7 +454,8 @@ final class connection_tester_test extends \advanced_testcase {
                 return ($this->handler)($method, $url, $headers, $body);
             }
         };
-        return (new connection_tester($client))->run(self::NOW);
+        $this->tester = new connection_tester($client);
+        return $this->tester->run(self::NOW);
     }
 
     /**
@@ -448,7 +490,7 @@ final class connection_tester_test extends \advanced_testcase {
      * A challenge answer as vrroom-sync makes it, with optional changes.
      *
      * @param array $claims The verified test token's claims.
-     * @param array $change Overrides: secret, nonce, ts, iss, features.
+     * @param array $change Overrides: secret, nonce, ts, iss; added: features, origin, limits, status.
      * @return array The response.
      */
     private function answer(array $claims, array $change = []): array {
@@ -458,8 +500,10 @@ final class connection_tester_test extends \advanced_testcase {
         $mac = hash_hmac('sha256', "vrroom-sync/challenge/1\n{$nonce}\n{$iss}\n{$ts}", $change['secret'] ?? self::SECRET);
         $answer = ['service' => 'vrroom-sync', 'protocol' => 1, 'version' => '0.1.0', 'nonce' => $nonce, 'ts' => $ts,
             'livekitadmin' => false, 'mac' => $mac];
-        if (array_key_exists('features', $change)) {
-            $answer['features'] = $change['features'];
+        foreach (['features', 'origin', 'limits', 'status'] as $key) {
+            if (array_key_exists($key, $change)) {
+                $answer[$key] = $change[$key];
+            }
         }
         return ['status' => 200, 'error' => '', 'body' => json_encode($answer)];
     }

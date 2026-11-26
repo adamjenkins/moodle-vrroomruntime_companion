@@ -13,11 +13,16 @@ All notable changes to this plugin are documented here. The format follows
 - `pix/icon.svg`; `config::INSTALL_URL`, linked from the settings heading and the test page.
 - Test results carry `fix` (steps from the strings `testfix_<kind>1…`) and `raw` (technical text) beside `detail`; `connection_tester::verdict()` and `fix_steps()`; the test page leads with the verdict and shows "What is wrong" and "What to do" columns.
 - Launch block `noticeshort` (string `livenoticeshort`); the `voice` event also carries `brief` (string `voiceunreachableshort`) for the 3D view.
+- `runtime::live_preflight()` for mod_vrroom's hook of the same name, built on `local\preflight`: the connection test run with 3 s timeouts, summarised as problem kinds and kept for 60 s in an ad-hoc application cache keyed on the settings; returns `{status: ok|warning|fail, headline, detail, fix[], link}`.
+- Launch block `fallback {brief, message}` whenever the activity asks for companion live rooms (`access::wants_live()`); with the companion not set up, `available` is false and `reason` is `notconfigured`.
+- Connection test: `connection_tester::service_info()` (the challenge answer's `features`, `origin`, `limits.peers` and `status.livekit`, cleaned), a failed check for `origin: 'refused'` (`originrefused`), `connection_tester::origin()`, a per-request timeout argument, and a `kind` key on every result.
 
 ### Changed
 
 - While joining, close codes 4401/4410 (after the refresh) and 4403 now give `refused` instead of `notallowed`, 4000 gives `mismatch`, and 1000/1009/4429/unknown codes give `servererror` instead of `error`. Moodle's `requireloginerror`, `servicerequireslogin` and `invalidsesskey` give `sessionexpired`.
 - The pseudonym salt is created under a lock and re-read from the database (audit finding VRC-2).
+- The connection test's results table carries `data-label` cells and stacks below 768 px (`styles.css`).
+- `runtime::readiness()` is always ready, and `capabilities()` offers the site's room size even while not configured (voice only when configured). `get_display_name()` says "(not set up on this site)" while not configured.
 
 ## [0.1.2] - 2026-11-15
 

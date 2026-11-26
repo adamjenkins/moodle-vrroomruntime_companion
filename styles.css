@@ -1,0 +1,33 @@
+/* The connection test's results on a narrow screen: one block per check, each cell under its column name. */
+@media (max-width: 767.98px) {
+    .vrroomruntime-companion-results thead {
+        display: none;
+    }
+
+    .vrroomruntime-companion-results tr,
+    .vrroomruntime-companion-results td {
+        display: block;
+        width: 100%;
+    }
+
+    .vrroomruntime-companion-results tr {
+        border-top: 1px solid var(--bs-border-color, #dee2e6);
+        padding: 0.5rem 0;
+    }
+
+    .vrroomruntime-companion-results td {
+        border: 0;
+        padding: 0.25rem 0.5rem;
+    }
+
+    .vrroomruntime-companion-results td::before {
+        content: attr(data-label);
+        display: block;
+        font-size: 0.875em;
+        font-weight: bold;
+    }
+
+    .vrroomruntime-companion-results td.vrroomruntime-companion-empty {
+        display: none;
+    }
+}

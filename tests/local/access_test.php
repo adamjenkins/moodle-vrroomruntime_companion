@@ -100,6 +100,38 @@ final class access_test extends \advanced_testcase {
     }
 
     /**
+     * Live mode on: a fallback for a room of one. Not set up: unavailable at once, reason
+     * notconfigured; set up: available, with the text for a failed join.
+     */
+    public function test_launch_block_fallback(): void {
+        [$cm, $context, $vrroom, $course] = $this->create_activity();
+        $student = $this->getDataGenerator()->create_and_enrol($course, 'student');
+        $attempt = $this->vrroom_generator()->create_attempt((int)$vrroom->id, (int)$student->id);
+        $component = 'vrroomruntime_companion';
+
+        $block = access::launch_block($cm, $context, $vrroom, $attempt, $student);
+        $this->assertTrue($block['available']);
+        $this->assertSame('', $block['reason']);
+        $this->assertSame([
+            'brief' => get_string('livesolobrief', $component),
+            'message' => get_string('livesolofailed', $component),
+        ], $block['fallback']);
+
+        set_config('secret', '', $component);
+        $this->assertTrue(access::wants_live($vrroom));
+        $block = access::launch_block($cm, $context, $vrroom, $attempt, $student);
+        $this->assertFalse($block['available']);
+        $this->assertFalse($block['canjoin']);
+        $this->assertSame('notconfigured', $block['reason']);
+        $this->assertSame(get_string('livesolonotconfigured', $component), $block['fallback']['message']);
+
+        // Live mode off: no live room was asked for, so there is nothing to fall back from.
+        $vrroom->livemode = 0;
+        $this->assertFalse(access::wants_live($vrroom));
+        $this->assertArrayNotHasKey('fallback', access::launch_block($cm, $context, $vrroom, $attempt, $student));
+    }
+
+    /**
      * An own attempt in progress may join; a finished attempt may not.
      */
     public function test_launch_block_attempt(): void {

@@ -26,6 +26,7 @@ namespace vrroomruntime_companion;
 
 use vrroomruntime_companion\local\access;
 use vrroomruntime_companion\local\config;
+use vrroomruntime_companion\local\preflight;
 use mod_vrroom\local\launch\config_builder;
 use mod_vrroom\local\runtime\base;
 use mod_vrroom\local\runtime\cleanup_scope;
@@ -48,31 +49,56 @@ use mod_vrroom\local\runtime\runtime_capabilities;
  */
 class runtime extends base {
     /**
-     * Ready when the companion address and the shared secret are set. No network call: this runs
-     * on every view and launch, and reachability is the admin test's job.
+     * Always ready. The room itself is the built-in viewer's and needs no server: when the companion
+     * is not set up or cannot be reached, students get a room of their own with a notice (the
+     * launch block's fallback), and teachers are told by live_preflight(). No network call here.
      *
      * @return readiness_result
      */
     public function readiness(): readiness_result {
-        if (config::is_configured()) {
-            return new readiness_result(true);
-        }
-        return new readiness_result(false, get_string('notconfigured', config::COMPONENT));
+        return new readiness_result(true);
     }
 
     /**
-     * Large live rooms with avatars when configured (voice when LiveKit is set up too), the same XR
-     * modes and objective types as the built-in viewer; one user while not configured.
+     * The run mode's name, saying so when the companion is not set up on this site.
+     *
+     * @return string
+     */
+    public function get_display_name(): string {
+        $name = get_string('pluginname', config::COMPONENT);
+        return config::is_configured() ? $name : get_string('displaynamenotconfigured', config::COMPONENT, $name);
+    }
+
+    /**
+     * Large live rooms with avatars (voice when LiveKit is set up too), the same XR modes and
+     * objective types as the built-in viewer. The room size is offered even while the companion is
+     * not set up, so teachers can still choose a live room and see the pre-flight check say why it
+     * will not work yet.
      *
      * @return runtime_capabilities
      */
     public function capabilities(): runtime_capabilities {
         $xrmodes = ['vr', 'ar', 'mr'];
         $objectivetypes = ['visit_zone', 'interact', 'answer_question', 'collect', 'sequence'];
-        if (!config::is_configured()) {
-            return new runtime_capabilities(1, false, false, $xrmodes, $objectivetypes);
-        }
-        return new runtime_capabilities(config::max_users(), config::voice_configured(), true, $xrmodes, $objectivetypes);
+        return new runtime_capabilities(
+            config::max_users(),
+            config::is_configured() && config::voice_configured(),
+            true,
+            $xrmodes,
+            $objectivetypes
+        );
+    }
+
+    /**
+     * Whether live rooms will work, for teachers: on the activity settings page and the room's page.
+     *
+     * @param \stdClass|null $vrroom The activity, or null on the "add" form.
+     * @param \context $context The module context, or the course context on the "add" form.
+     * @return array|null {status, headline, detail, fix, link} (see preflight::check())
+     */
+    public function live_preflight(?\stdClass $vrroom, \context $context): ?array {
+        // Always answered, also with live mode off: the form shows it once live mode is switched on.
+        return preflight::check($vrroom, $context);
     }
 
     /**

@@ -13,6 +13,10 @@
 - The connection test starts with a one-line verdict ("1 problem: …"). Each row then says what is wrong in one sentence and what to do as numbered steps; the technical error text comes last, in small print.
 - The live room gets a one-line version of its privacy notice, for a panel that shows the full text behind "More", and a short voice warning for the 3D view itself (fullscreen and headsets).
 - Two people joining at the very same moment on a new site no longer get different pseudonym salts.
+- Teachers see, on the activity settings page and on the room's page, whether live rooms will work: "Live rooms will work", "Live rooms will work, but …" (no voice, or the server allows fewer people per room than the activity), or "Live rooms will not work, because …", with what to do. Administrators get the setup steps and a link to the connection test. (Needs mod_vrroom's matching prototype build.)
+- An activity set to the companion service now opens even when the companion isn't set up on the site. Students get a room of their own with a short notice ("On your own: live room not available"), and their attempts and grades count as usual. Before, the activity couldn't be opened at all. The run mode is listed as "Companion service (not set up on this site)" in the settings until it is.
+- The connection test reports when the companion service doesn't accept browsers from this site's address.
+- On a phone, the connection test's results show one block per check instead of a table squeezed to four narrow columns.
 
 ## 0.1.2 (2026-11-15) — ALPHA
 
