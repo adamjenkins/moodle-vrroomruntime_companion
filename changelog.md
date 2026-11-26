@@ -21,6 +21,8 @@ All notable changes to this plugin are documented here. The format follows
 
 - While joining, close codes 4401/4410 (after the refresh) and 4403 now give `refused` instead of `notallowed`, 4000 gives `mismatch`, and 1000/1009/4429/unknown codes give `servererror` instead of `error`. Moodle's `requireloginerror`, `servicerequireslogin` and `invalidsesskey` give `sessionexpired`.
 - The pseudonym salt is created under a lock and re-read from the database (audit finding VRC-2).
+- Transport: a failed join with reason `full` carries the message `livefullsolo`. After the socket fails to connect (reason `network`), the browser fetches the companion's `/healthz` (`no-cors`, 4 s; `syncprotocol.healthUrl()`), and the failed event's message becomes `livefailsocket` (answered), `livefailblocked` (no answer, launch block `reach` is `ok`) or `livefailprobe` (no answer otherwise). The option `fetch` is for tests.
+- Launch block `reach` (`preflight::reach()`): whether this site reached the companion at a check at most 15 minutes old, from the cache only.
 - The connection test's results table carries `data-label` cells and stacks below 768 px (`styles.css`).
 - `runtime::readiness()` is always ready, and `capabilities()` offers the site's room size even while not configured (voice only when configured). `get_display_name()` says "(not set up on this site)" while not configured.
 

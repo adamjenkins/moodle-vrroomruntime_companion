@@ -86,6 +86,9 @@ const OPEN = 1;
 /** Largest ping counter before it wraps. */
 const MAX_PING = 2147483647;
 
+/** Wait this long for the companion's health address to answer the browser (ms). */
+const PROBE_TIMEOUT = 4000;
+
 /** Prefix of debug log lines. */
 const LOGPREFIX = 'vrroomruntime_companion/transport_companion: ';
 
@@ -116,6 +119,7 @@ const MESSAGE_KEYS = Object.freeze({
         refused: 'liverefused',
         servererror: 'liveservererror',
         mismatch: 'livemismatch',
+        full: 'livefullsolo',
     }),
     left: Object.freeze({
         network: 'livelostnetwork',
@@ -140,9 +144,21 @@ const VOICE_SHORT_KEYS = Object.freeze({
     unreachable: 'voiceunreachableshort',
 });
 
+/**
+ * Messages of a socket that could not connect, after the browser asked the companion's health
+ * address: it answered (the live connection itself is blocked), or it did not while Moodle reached
+ * the companion lately (this network blocks it), or it did not and nothing else is known.
+ */
+const PROBE_KEYS = Object.freeze({
+    socket: 'livefailsocket',
+    blocked: 'livefailblocked',
+    unreachable: 'livefailprobe',
+});
+
 /** Every string key above, loaded once per page. */
 const MESSAGE_STRINGS = Array.from(new Set([].concat(
     ...Object.values(MESSAGE_KEYS).map((keys) => Object.values(keys)),
+    Object.values(PROBE_KEYS),
     Object.values(VOICE_MESSAGE_KEYS),
     Object.values(VOICE_SHORT_KEYS)
 )));
@@ -340,7 +356,8 @@ class CompanionTransport extends Transport {
      * Constructor.
      *
      * @param {Object} liveconfig The launch config live block.
-     * @param {Object} options {WebSocket?: constructor, Room?: constructor, call?: Function} (tests).
+     * @param {Object} options {WebSocket?: constructor, Room?: constructor, call?: Function, fetch?: Function}
+     *     (tests).
      */
     constructor(liveconfig, options) {
         super();
@@ -349,6 +366,11 @@ class CompanionTransport extends Transport {
             || (typeof window !== 'undefined' && window.WebSocket ? window.WebSocket : null);
         this.RoomClass = options.Room || Room;
         this.call = typeof options.call === 'function' ? options.call : defaultCall;
+        if (typeof options.fetch === 'function') {
+            this.fetch = options.fetch;
+        } else {
+            this.fetch = typeof window !== 'undefined' && typeof window.fetch === 'function' ? window.fetch.bind(window) : null;
+        }
         this.state = 'idle';
         this.self = null;
         this.room = null;
@@ -455,11 +477,32 @@ class CompanionTransport extends Transport {
      *
      * @param {string} state
      * @param {string} reason
+     * @param {string} [message] A message that replaces the usual one of the state and reason.
      */
-    setState(state, reason) {
+    setState(state, reason, message = '') {
         this.state = state;
         Log.debug(LOGPREFIX + 'state ' + state + (reason ? ' (' + reason + ')' : ''));
-        this.emit('state', {state: state, reason: reason, message: messageFor(state, reason)});
+        this.emit('state', {state: state, reason: reason, message: message || messageFor(state, reason)});
+    }
+
+    /**
+     * Why a socket could not connect, for the student: the browser asks the companion's health
+     * address. Called only after the socket failed, so a working join waits for nothing.
+     *
+     * @returns {Promise<string>} The message, or '' for the usual network message.
+     */
+    explainSocketFailure() {
+        const url = Proto.healthUrl(this.result ? this.result.syncurl : '');
+        return Proto.probeReach(this.fetch, url, PROBE_TIMEOUT).then((reached) => {
+            Log.debug(LOGPREFIX + 'health probe: ' + reached);
+            let key = '';
+            if (reached === true) {
+                key = PROBE_KEYS.socket;
+            } else if (reached === false) {
+                key = this.config.reach === 'ok' ? PROBE_KEYS.blocked : PROBE_KEYS.unreachable;
+            }
+            return key && messages[key] ? messages[key] : '';
+        });
     }
 
     /**
@@ -631,7 +674,7 @@ class CompanionTransport extends Transport {
                 throw joinError('closed');
             }
             this.applyResult(result, false);
-            return this.connectWhileJoining(false, false);
+            return this.connectForJoin();
         }).then((welcome) => {
             this.joining = null;
             if (this.state !== 'joining') {
@@ -643,17 +686,50 @@ class CompanionTransport extends Transport {
             this.setState('joined', '');
             this.startVoice(this.result.voice);
             return this.joinInfo();
-        }).catch((error) => {
-            this.joining = null;
-            const reason = error && error.reason ? error.reason : reasonFor(error);
-            if (this.state === 'joining') {
-                this.stopEverything();
-                this.self = null;
-                this.setState('failed', reason);
-            }
-            throw error && error.reason ? error : joinError(reason, error);
-        });
+        }).catch((error) => this.failJoin(error));
         return this.joining;
+    }
+
+    /**
+     * Open the socket for a join, marking failures of the socket itself, which the health probe
+     * can explain.
+     *
+     * @returns {Promise<Object>} The welcome frame; rejects with a join error.
+     */
+    connectForJoin() {
+        return this.connectWhileJoining(false, false).catch((error) => {
+            if (error && typeof error === 'object') {
+                error.socket = true;
+            }
+            throw error;
+        });
+    }
+
+    /**
+     * End a join that failed: stop, then report the failure (after the health probe when the socket
+     * could not connect), and reject with it.
+     *
+     * @param {*} problem The failure.
+     * @returns {Promise<never>}
+     */
+    failJoin(problem) {
+        const reason = problem && problem.reason ? problem.reason : reasonFor(problem);
+        const failure = problem && problem.reason ? problem : joinError(reason, problem);
+        if (this.state !== 'joining') {
+            this.joining = null;
+            return Promise.reject(failure);
+        }
+        this.stopEverything();
+        this.self = null;
+        const explained = reason === 'network' && problem && problem.socket
+            ? this.explainSocketFailure() : Promise.resolve('');
+        return explained.then((message) => {
+            this.joining = null;
+            if (this.state === 'joining') {
+                this.setState('failed', reason, message);
+            }
+            throw failure;
+        });
     }
 
     /**

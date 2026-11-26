@@ -165,6 +165,28 @@ final class preflight_test extends \advanced_testcase {
     }
 
     /**
+     * The students' reach hint comes from the cache only: unknown until a check ran, then 'ok' or
+     * 'fail' for the current settings; never a request of its own.
+     */
+    public function test_reach(): void {
+        $this->setAdminUser();
+        $context = \context_system::instance();
+        $this->assertSame('', preflight::reach());
+        $this->assertSame(0, $this->requests);
+
+        preflight::check(null, $context, $this->tester($this->companion([])));
+        $this->assertSame('ok', preflight::reach());
+
+        set_config('url', 'https://other.example.org', self::COMPONENT);
+        $this->assertSame('', preflight::reach());
+        preflight::check(null, $context, $this->tester($this->unreachable()));
+        $this->assertSame('fail', preflight::reach());
+
+        set_config('secret', '', self::COMPONENT);
+        $this->assertSame('', preflight::reach());
+    }
+
+    /**
      * A room size above the companion's limit is a warning that names both numbers.
      */
     public function test_limit_warning(): void {

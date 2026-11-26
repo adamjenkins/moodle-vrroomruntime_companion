@@ -147,6 +147,8 @@ final class access_test extends \advanced_testcase {
         $this->assertSame(8, $block['maxpeers']);
         $this->assertSame(fullname($student), $block['selfname']);
         $this->assertFalse($block['voice']);
+        // No check has run yet, so whether this site reaches the companion is not known.
+        $this->assertSame('', $block['reach']);
 
         $finished = attempt_manager::finish($attempt);
         $block = access::launch_block($cm, $context, $vrroom, $finished, $student);

@@ -441,3 +441,53 @@ export const refreshDelay = (refreshafter) => {
     const seconds = Number(refreshafter);
     return Math.max(10, isFinite(seconds) ? seconds : 10) * 1000;
 };
+
+/**
+ * The companion's health address for a sync address: the same host, over HTTP(S), at /healthz
+ * instead of /sync (config::sync_url() and config::HEALTH_PATH on the Moodle side).
+ *
+ * @param {string} syncurl ws://… or wss://… ending in /sync.
+ * @returns {string} http://… or https://… ending in /healthz, or '' for anything else.
+ */
+export const healthUrl = (syncurl) => {
+    const match = /^(wss?):\/\/([^/?#]+)((?:\/[^?#]*)?)\/sync$/.exec(String(syncurl || ''));
+    if (!match) {
+        return '';
+    }
+    return (match[1] === 'wss' ? 'https' : 'http') + '://' + match[2] + match[3] + '/healthz';
+};
+
+/**
+ * Whether the browser reaches an address within a time: any answer counts, even one it may not read
+ * (no-cors), so CORS and the server's reply do not matter, only that something answered.
+ *
+ * @param {Function|null} fetcher fetch, or null when the browser has none.
+ * @param {string} url The address.
+ * @param {number} timeout Milliseconds.
+ * @returns {Promise<boolean|null>} true answered, false no answer, null not checked.
+ */
+export const probeReach = (fetcher, url, timeout) => {
+    if (!fetcher || !url) {
+        return Promise.resolve(null);
+    }
+    const controller = typeof AbortController === 'function' ? new AbortController() : null;
+    let timer = null;
+    const expiry = new Promise((resolve) => {
+        timer = setTimeout(() => {
+            if (controller) {
+                controller.abort();
+            }
+            resolve(false);
+        }, timeout);
+    });
+    const request = Promise.resolve().then(() => fetcher(url, {
+        mode: 'no-cors',
+        cache: 'no-store',
+        credentials: 'omit',
+        signal: controller ? controller.signal : undefined,
+    })).then(() => true, () => false);
+    return Promise.race([request, expiry]).then((reached) => {
+        clearTimeout(timer);
+        return reached;
+    });
+};

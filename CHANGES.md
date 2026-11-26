@@ -17,6 +17,8 @@
 - An activity set to the companion service now opens even when the companion isn't set up on the site. Students get a room of their own with a short notice ("On your own: live room not available"), and their attempts and grades count as usual. Before, the activity couldn't be opened at all. The run mode is listed as "Companion service (not set up on this site)" in the settings until it is.
 - The connection test reports when the companion service doesn't accept browsers from this site's address.
 - On a phone, the connection test's results show one block per check instead of a table squeezed to four narrow columns.
+- A student who can't join because the live room is full is told so plainly and carries on in the room on their own.
+- When a student's browser can't connect to the live room, it checks whether it can reach the companion service at all, and the message says which it is: the student's own network blocks the service (when the site itself reached it recently), the service answers but the network blocks the live connection, or the service is down or blocked.
 
 ## 0.1.2 (2026-11-15) — ALPHA
 

@@ -102,7 +102,9 @@ final class access {
      * is the notice's first line, for a panel that shows the rest behind "More". When the activity
      * asks for live rooms, fallback {brief, message} is what the viewer shows in a room of one: at once
      * when the companion is not set up (available false, reason 'notconfigured'), or after a join
-     * fails because the companion cannot be reached.
+     * fails because the companion cannot be reached. reach ('ok', 'fail' or '') is whether this site
+     * reached the companion at its last check (cached, never probed here): with it, the browser can
+     * tell a student whose own network blocks the companion from one whose companion is down.
      *
      * @param \cm_info $cm Course module.
      * @param \context_module $context Module context.
@@ -149,6 +151,7 @@ final class access {
         }
         $userid = (int)$user->id;
         $block['available'] = true;
+        $block['reach'] = preflight::reach();
         $block['maxpeers'] = self::max_peers($vrroom);
         $block['selfname'] = fullname($user);
         $block['voice'] = config::voice_configured();

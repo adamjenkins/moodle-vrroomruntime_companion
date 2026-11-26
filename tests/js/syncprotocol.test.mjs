@@ -27,6 +27,7 @@ import assert from 'node:assert/strict';
 import {
     SUBPROTOCOL, MAX_FRAME, CLOSE, GIVE_UP_AFTER, isPeerId, hello, auth, pose, state, ping, leave, parse,
     closeAction, backoff, refreshDelay, parseFeatures, protocolCloseAction, PROTOCOL_CLOSE_LIMIT, PROTOCOL_CLOSE_RESET,
+    healthUrl, probeReach,
 } from '../../amd/src/syncprotocol.js';
 
 const P1 = '0123456789abcdef0123456789abcdef';
@@ -308,4 +309,33 @@ test('refreshDelay has a 10 s floor', () => {
     assert.equal(refreshDelay(-5), 10000);
     assert.equal(refreshDelay('abc'), 10000);
     assert.equal(refreshDelay(undefined), 10000);
+});
+
+test('healthUrl turns the sync address into the health address', () => {
+    assert.equal(healthUrl('wss://companion.example.org/sync'), 'https://companion.example.org/healthz');
+    assert.equal(healthUrl('ws://127.0.0.1:8090/sync'), 'http://127.0.0.1:8090/healthz');
+    assert.equal(healthUrl('wss://example.org/vr/companion/sync'), 'https://example.org/vr/companion/healthz');
+    assert.equal(healthUrl('https://example.org/sync'), '');
+    assert.equal(healthUrl('wss://example.org/other'), '');
+    assert.equal(healthUrl('wss://example.org/sync?x=1'), '');
+    assert.equal(healthUrl(''), '');
+    assert.equal(healthUrl(null), '');
+});
+
+test('probeReach: an answer is true, a failure or no answer in time is false, no fetch is null', async () => {
+    const seen = [];
+    const answers = (url, init) => {
+        seen.push([url, init.mode, init.credentials]);
+        return Promise.resolve({type: 'opaque'});
+    };
+    assert.equal(await probeReach(answers, 'https://c.example.org/healthz', 1000), true);
+    assert.deepEqual(seen, [['https://c.example.org/healthz', 'no-cors', 'omit']]);
+    assert.equal(await probeReach(() => Promise.reject(new TypeError('Failed to fetch')), 'https://c.example.org/healthz', 1000),
+        false);
+    assert.equal(await probeReach(() => { throw new TypeError('bad'); }, 'https://c.example.org/healthz', 1000), false);
+    const started = Date.now();
+    assert.equal(await probeReach(() => new Promise(() => {}), 'https://c.example.org/healthz', 50), false);
+    assert.ok(Date.now() - started < 1000);
+    assert.equal(await probeReach(null, 'https://c.example.org/healthz', 50), null);
+    assert.equal(await probeReach(answers, '', 50), null);
 });

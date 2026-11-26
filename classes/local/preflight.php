@@ -42,6 +42,9 @@ final class preflight {
     /** @var int Seconds a probe result is kept. */
     public const TTL = 60;
 
+    /** @var int Seconds a probe result may be old to tell students that this site reached the companion. */
+    public const REACH_AGE = 900;
+
     /** @var int Seconds per request of the probe (the admin test page waits longer). */
     public const TIMEOUT = 3;
 
@@ -149,17 +152,68 @@ final class preflight {
             // No network call needed to know this, and nothing to cache.
             return ['kind' => 'notconfigured', 'a' => null, 'voice' => '', 'peers' => null];
         }
-        $cache = \cache::make_from_params(\cache_store::MODE_APPLICATION, config::COMPONENT, 'preflight');
-        $key = sha1(implode("\n", [config::base_url(), config::secret(), config::livekit_url(), config::livekit_key(),
-            config::livekit_secret(), config::issuer()]));
-        $cached = $cache->get($key);
-        if (is_array($cached) && ($cached['time'] ?? 0) > time() - self::TTL) {
-            return $cached['summary'];
+        $cached = self::cached(self::TTL);
+        if ($cached !== null) {
+            return $cached;
         }
         $tester = $tester ?? new connection_tester(null, self::TIMEOUT);
         $summary = self::summarise($tester->run(), $tester->service_info());
-        $cache->set($key, ['time' => time(), 'summary' => $summary]);
+        self::cache()->set(self::cache_key(), ['time' => time(), 'summary' => $summary]);
         return $summary;
+    }
+
+    /**
+     * Whether this site reached the companion at its last check, for the students' launch block: the
+     * browser then knows whether a companion it cannot reach is down or blocked on its own network.
+     * Reads the cache only, never probes (student pages must not wait).
+     *
+     * @return string 'ok' (reached, at most REACH_AGE ago), 'fail' (not reached), or '' (not known).
+     */
+    public static function reach(): string {
+        if (!config::is_configured()) {
+            return '';
+        }
+        $cached = self::cached(self::REACH_AGE);
+        if ($cached === null) {
+            return '';
+        }
+        if ($cached['kind'] === '') {
+            return 'ok';
+        }
+        return in_array($cached['kind'], self::UNREACHABLE, true) ? 'fail' : '';
+    }
+
+    /**
+     * The cached summary of the current settings, when it is at most $maxage seconds old.
+     *
+     * @param int $maxage Seconds.
+     * @return array|null
+     */
+    private static function cached(int $maxage): ?array {
+        $cached = self::cache()->get(self::cache_key());
+        if (is_array($cached) && ($cached['time'] ?? 0) > time() - $maxage) {
+            return $cached['summary'];
+        }
+        return null;
+    }
+
+    /**
+     * The ad-hoc application cache of the summaries.
+     *
+     * @return \cache
+     */
+    private static function cache(): \cache {
+        return \cache::make_from_params(\cache_store::MODE_APPLICATION, config::COMPONENT, 'preflight');
+    }
+
+    /**
+     * The cache key: changes with any setting the check depends on.
+     *
+     * @return string
+     */
+    private static function cache_key(): string {
+        return sha1(implode("\n", [config::base_url(), config::secret(), config::livekit_url(), config::livekit_key(),
+            config::livekit_secret(), config::issuer()]));
     }
 
     /**
