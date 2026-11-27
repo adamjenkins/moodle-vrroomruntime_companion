@@ -21,8 +21,9 @@ namespace vrroomruntime_companion\local;
  *
  * The companion stack usually runs on the same host or LAN, which core's default blocked-hosts
  * list refuses, so the security helper is bypassed ('ignoresecurity'). This is acceptable because
- * the addresses come from site settings only and requests are made only from the admin test page
- * (moodle/site:config), without redirects.
+ * the addresses come from site settings only (moodle/site:config) and redirects are never
+ * followed. The requests are made from the admin test page and, cached for a minute, from the
+ * teachers' live room check (preflight).
  *
  * @package    vrroomruntime_companion
  * @copyright  2026 Adam Jenkins <adam@wisecat.net>

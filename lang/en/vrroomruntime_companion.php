@@ -99,7 +99,7 @@ $string['privacy:metadata:livepeers:voice'] = 'Your voice, while your microphone
 $string['secret'] = 'Shared secret';
 $string['secret_desc'] = 'The VRROOM_SYNC_SECRET value from the companion stack\'s .env file. This site signs room tokens with it and the companion service checks them. At least 32 characters.';
 $string['serverurl'] = 'Address used by this server (optional)';
-$string['serverurl_desc'] = 'The address this Moodle server uses to reach the companion service for the connection test, if it differs from the address browsers use. Leave empty to use the address above.';
+$string['serverurl_desc'] = 'The address this Moodle server uses to reach the companion service for the connection test and the teachers\' live room check, if it differs from the address browsers use. Leave empty to use the address above. These requests skip Moodle\'s list of blocked hosts, because the companion often runs on the same host or network, and never follow redirects.';
 $string['settingsheading'] = 'Set up the companion service';
 $string['settingsheading_desc'] = 'With the companion service, up to 50 people can meet in a live room, and voice goes through a voice server instead of directly between browsers. First install the vrroom-companion stack on a server (see <a href="{$a}">its installation guide</a>), then enter its addresses and secrets here.';
 $string['testbacktosettings'] = 'Back to the companion settings';

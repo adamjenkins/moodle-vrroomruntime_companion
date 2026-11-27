@@ -67,8 +67,12 @@ makes these checks from the Moodle server and shows each as passed, failed or no
 **Check from this browser** then opens a WebSocket to the companion service from your own
 browser, which checks DNS, TLS and the reverse proxy as students will meet them.
 
-These requests are made only from this page. They bypass Moodle's list of blocked hosts, because
-the companion often runs on the same host or network, and they never follow redirects.
+The same server-side checks, with shorter timeouts, give teachers the **Live room check** on the
+activity settings page and the room's page: "Live rooms will work", or "Live rooms will not work,
+because …" with what to do. Its result is kept for a minute, so a busy page does not contact the
+companion on every load. These requests go only to the addresses in the site settings. They bypass
+Moodle's list of blocked hosts, because the companion often runs on the same host or network, and
+they never follow redirects.
 
 ## How it works
 
