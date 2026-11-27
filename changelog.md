@@ -3,7 +3,9 @@
 All notable changes to this plugin are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
-## [Unreleased]
+## [0.2.0] - 2026-11-27
+
+Requires `mod_vrroom` 2026112700 (0.2.0). The challenge keys `origin` and `limits` come from vrroom-sync 0.2.0; without them the origin and room-size checks are skipped.
 
 ### Added
 
@@ -19,6 +21,9 @@ All notable changes to this plugin are documented here. The format follows
 
 ### Changed
 
+- `$plugin->version` 2026112700, `$plugin->release` 0.2.0; dependency `mod_vrroom` 2026112700; `composer.json` requires `adamjenkins/moodle-mod_vrroom` `^0.2`.
+- `serverurl_desc`, the README and `curl_http_client` say that the teachers' live room check makes the server-side requests too, and that they skip the blocked-hosts list.
+- Tests: `preflight_test`'s request counter is `count_request()` (PHPUnit's `count()` is final); `runtime_test` expects the launch block keys `fallback` and `reach` and the not-configured display name.
 - While joining, close codes 4401/4410 (after the refresh) and 4403 now give `refused` instead of `notallowed`, 4000 gives `mismatch`, and 1000/1009/4429/unknown codes give `servererror` instead of `error`. Moodle's `requireloginerror`, `servicerequireslogin` and `invalidsesskey` give `sessionexpired`.
 - The pseudonym salt is created under a lock and re-read from the database (audit finding VRC-2).
 - Transport: a failed join with reason `full` carries the message `livefullsolo`. After the socket fails to connect (reason `network`), the browser fetches the companion's `/healthz` (`no-cors`, 4 s; `syncprotocol.healthUrl()`), and the failed event's message becomes `livefailsocket` (answered), `livefailblocked` (no answer, launch block `reach` is `ok`) or `livefailprobe` (no answer otherwise). The option `fetch` is for tests.

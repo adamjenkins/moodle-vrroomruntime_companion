@@ -14,9 +14,10 @@ service stores nothing and grades nothing.
 ## Requirements
 
 - Moodle 5.2 or 5.3 (`$plugin->supported = [502, 503]`). Continuous integration currently tests Moodle 5.3 only.
-- `mod_vrroom` and its built-in run mode `vrroomruntime_builtin`, version 2026100800 or later.
-- The **vrroom-companion** stack (separate repository): the `vrroom-sync` room service and, for voice,
-  a LiveKit server. Its README explains the installation with rootless Podman (Quadlet units or
+- `mod_vrroom` 0.2.0 (version 2026112700) or later, with its built-in run mode `vrroomruntime_builtin`.
+- The **vrroom-companion** stack (separate repository), 0.2.0 or later for every live room check: the
+  `vrroom-sync` room service and, for voice, a LiveKit server. An older stack works, but the live room
+  check then cannot tell whether it accepts this site's address or how many people it allows per room. Its README explains the installation with rootless Podman (Quadlet units or
   `podman compose`) or Docker, and the reverse proxy for TLS.
 - HTTPS for the companion and LiveKit addresses in production (browsers allow the microphone only
   on secure pages, and a page served over HTTPS can only open secure WebSockets).
@@ -36,7 +37,7 @@ service stores nothing and grades nothing.
 | Setting | Name | Notes |
 |---|---|---|
 | Companion address | `vrroomruntime_companion/url` | The address browsers use, for example `https://companion.example.org`. Browsers open a WebSocket to its `/sync` path. `http://` is accepted for testing only. A path prefix is allowed. |
-| Address used by this server | `vrroomruntime_companion/serverurl` | Optional. The address Moodle uses for the connection test, if it differs (for example `http://127.0.0.1:8090` when the stack runs on the same host). |
+| Address used by this server | `vrroomruntime_companion/serverurl` | Optional. The address Moodle uses for the connection test and the live room check, if it differs (for example `http://127.0.0.1:8090` when the stack runs on the same host). |
 | Shared secret | `vrroomruntime_companion/secret` | The stack's `VRROOM_SYNC_SECRET`; at least 32 characters, no spaces. Moodle signs room tokens with it; it is never sent anywhere. |
 | Maximum people per room | `vrroomruntime_companion/maxusers` | 2 to 50 (default 50). Teachers choose the room size of each activity up to this value. |
 | LiveKit address | `vrroomruntime_companion/livekiturl` | For voice, for example `wss://livekit.example.org` (no path). |
