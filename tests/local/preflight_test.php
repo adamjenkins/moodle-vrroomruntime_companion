@@ -236,7 +236,7 @@ final class preflight_test extends \advanced_testcase {
              * @return array
              */
             public function request(string $method, string $url, array $headers, string $body, int $timeout): array {
-                $this->test->count();
+                $this->test->count_request();
                 return ($this->handler)($method, $url, $headers);
             }
         };
@@ -246,7 +246,7 @@ final class preflight_test extends \advanced_testcase {
     /**
      * Count a request of the fake client.
      */
-    public function count(): void {
+    public function count_request(): void {
         $this->requests++;
     }
 

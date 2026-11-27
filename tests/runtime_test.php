@@ -44,7 +44,9 @@ final class runtime_test extends \advanced_testcase {
         $runtime = registry::get('companion');
         $this->assertInstanceOf(runtime::class, $runtime);
         $this->assertSame('companion', $runtime->get_name());
-        $this->assertSame(get_string('pluginname', 'vrroomruntime_companion'), $runtime->get_display_name());
+        // Not set up here, so the name says so.
+        $name = get_string('pluginname', 'vrroomruntime_companion');
+        $this->assertSame(get_string('displaynamenotconfigured', 'vrroomruntime_companion', $name), $runtime->get_display_name());
         $this->assertArrayHasKey('companion', registry::get_choices());
     }
 
@@ -134,9 +136,12 @@ final class runtime_test extends \advanced_testcase {
         $this->assertEquals($attempt->id, $config['attemptid']);
 
         $live = $config['live'];
-        $this->assertSame(['available', 'canjoin', 'reason', 'transport', 'transportmodule', 'cmid', 'attemptid',
-            'maxpeers', 'groups', 'defaultgroupid', 'selfname', 'voice', 'notice', 'noticeshort'], array_keys($live));
+        $keys = ['available', 'canjoin', 'reason', 'transport', 'transportmodule', 'cmid', 'attemptid', 'maxpeers',
+            'groups', 'defaultgroupid', 'selfname', 'voice', 'notice', 'noticeshort', 'fallback', 'reach'];
+        $this->assertSame($keys, array_keys($live));
         $this->assertTrue($live['available']);
+        $this->assertSame(get_string('livesolofailed', 'vrroomruntime_companion'), $live['fallback']['message']);
+        $this->assertSame('', $live['reach']);
         $this->assertTrue($live['canjoin']);
         $this->assertSame('companion', $live['transport']);
         $this->assertSame('vrroomruntime_companion/transport_companion', $live['transportmodule']);
