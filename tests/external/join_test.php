@@ -75,6 +75,8 @@ final class join_test extends \advanced_testcase {
         $this->assertSame(20, $claims['max']);
         $this->assertSame('join', $claims['vrroom']);
         $this->assertSame($result['expires'], $claims['exp']);
+        // A student may not present: no present claim at all.
+        $this->assertArrayNotHasKey('present', $claims);
 
         $this->assertTrue($result['voice']['available']);
         $this->assertSame('wss://livekit.example.org', $result['voice']['url']);
@@ -136,6 +138,8 @@ final class join_test extends \advanced_testcase {
         $this->assertSame('preview', $result['kind']);
         $claims = (array)JWT::decode($result['token'], new Key(self::SECRET, 'HS256'));
         $this->assertSame('preview', $claims['kind']);
+        // A teacher may present (mod/vrroom:present): the token says so, signed.
+        $this->assertTrue($claims['present']);
 
         $this->setUser($student);
         try {

@@ -3,6 +3,13 @@
 All notable changes to this plugin are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [Unreleased]
+
+### Added
+- The join token's `present` claim (true only), set from `mod/vrroom:present` in `join`; the transport takes a
+  peer's `present` from the server's `welcome` and `join` frames only. Browsers take a presenter's floor and
+  questions record (`floor1`), slides and exhibits from such peers. A server without it leaves the claim unused.
+
 ## [0.2.0] - 2026-11-27
 
 Requires `mod_vrroom` 2026112700 (0.2.0). The challenge keys `origin` and `limits` come from vrroom-sync 0.2.0; without them the origin and room-size checks are skipped.

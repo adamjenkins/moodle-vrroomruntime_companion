@@ -339,3 +339,14 @@ test('probeReach: an answer is true, a failure or no answer in time is false, no
     assert.equal(await probeReach(null, 'https://c.example.org/healthz', 50), null);
     assert.equal(await probeReach(answers, '', 50), null);
 });
+
+test('a peer\'s present comes through only as true', () => {
+    const presenter = roundtrip(welcome({self: {p: P1, name: 'Tia', kind: 'preview', present: true},
+        peers: [{p: P2, name: 'Sam', kind: 'attempt', present: 'yes', s: null}]}));
+    assert.equal(presenter.self.present, true);
+    assert.equal('present' in presenter.peers[0], false);
+    const joined = parse(JSON.stringify({t: 'join', peer: {p: P2, name: 'Tia', kind: 'preview', present: true}}));
+    assert.deepEqual(joined.peer, {p: P2, name: 'Tia', kind: 'preview', present: true});
+    const plain = parse(JSON.stringify({t: 'join', peer: {p: P2, name: 'Sam', kind: 'attempt', present: false}}));
+    assert.deepEqual(plain.peer, {p: P2, name: 'Sam', kind: 'attempt'});
+});

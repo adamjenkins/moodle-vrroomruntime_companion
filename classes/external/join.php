@@ -87,7 +87,10 @@ class join extends external_api {
         $roomid = config::room_id((int)$vrroom->id, $room);
         $name = token_service::display_name($USER);
         $max = access::max_peers($vrroom);
-        $sync = token_service::sync_token($peerid, $roomid, $name, $joined['kind'], $max);
+        // Whether this person may present is decided here, from the capability, and signed into the token: the
+        // companion tells the others, and their browsers take a floor or a slide only from such a peer.
+        $present = has_capability('mod/vrroom:present', $context);
+        $sync = token_service::sync_token($peerid, $roomid, $name, $joined['kind'], $max, null, $present);
 
         $voice = ['available' => false, 'url' => '', 'token' => '', 'expires' => 0];
         if (config::voice_configured()) {

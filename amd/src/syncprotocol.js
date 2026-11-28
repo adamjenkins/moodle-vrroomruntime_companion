@@ -170,16 +170,21 @@ export const parseFeatures = (value) => {
 };
 
 /**
- * A peer description {p, name, kind} rebuilt from known keys, or null.
+ * A peer description {p, name, kind, present?} rebuilt from known keys, or null. present (true only) comes from the
+ * server, which takes it from the person's signed Moodle token.
  *
  * @param {*} value
- * @returns {{p: string, name: string, kind: string}|null}
+ * @returns {{p: string, name: string, kind: string, present: (boolean|undefined)}|null}
  */
 const parsePeer = (value) => {
     if (!isObject(value) || !isPeerId(value.p) || !isName(value.name) || KINDS.indexOf(value.kind) === -1) {
         return null;
     }
-    return {p: value.p, name: value.name, kind: value.kind};
+    const peer = {p: value.p, name: value.name, kind: value.kind};
+    if (value.present === true) {
+        peer.present = true;
+    }
+    return peer;
 };
 
 /**

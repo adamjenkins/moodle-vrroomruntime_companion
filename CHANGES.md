@@ -1,5 +1,15 @@
 # Changes
 
+## Unreleased
+
+For teachers
+
+- **Raised hands and the floor work through the companion.** In a live room the person you let speak to the whole
+  room ("Give the floor") and the "Questions open" switch now work when the room runs through the companion
+  service, as they do in small rooms. Moodle signs into each join who may present (the "Present in live rooms"
+  capability), and the companion passes it on. Shared slides and exhibits use the same mark, so a teacher's slide
+  changes and exhibit steps are followed through the companion too. Needs vrroom-sync with the same change.
+
 ## 0.2.0 (2026-11-27) — ALPHA
 
 Needs VR room (mod_vrroom) 0.2.0. Works best with the companion stack vrroom-companion 0.2.0 (see the end of this list).

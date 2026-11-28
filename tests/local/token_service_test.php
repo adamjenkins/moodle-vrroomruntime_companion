@@ -94,6 +94,10 @@ final class token_service_test extends \advanced_testcase {
         ], $claims);
         $this->assertStringNotContainsString(self::SECRET, json_encode($claims));
 
+        // Someone who may present gets the claim present, true; anyone else none (see above).
+        $presenter = token_service::sync_token(self::PEER, self::ROOM, 'Tia Teacher', 'preview', 30, self::NOW, true);
+        $this->assertTrue(((array)JWT::decode($presenter['token'], new Key(self::SECRET, 'HS256')))['present']);
+
         // Signed with the shared secret, not with the LiveKit secret.
         $this->expectException(\Firebase\JWT\SignatureInvalidException::class);
         JWT::decode($result['token'], new Key(self::LIVEKIT_SECRET, 'HS256'));

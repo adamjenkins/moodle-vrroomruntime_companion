@@ -280,7 +280,8 @@ const isNetworkError = (error) => !error || error.errorcode === 'network';
  * @param {Object} peer
  * @returns {Object}
  */
-const copyPeer = (peer) => ({peerid: peer.peerid, name: peer.name, kind: peer.kind, connected: peer.connected});
+const copyPeer = (peer) => ({peerid: peer.peerid, name: peer.name, kind: peer.kind, connected: peer.connected,
+    present: peer.present === true});
 
 /**
  * The default join service call.
@@ -1030,6 +1031,7 @@ class CompanionTransport extends Transport {
             name: welcome.self.name,
             kind: welcome.self.kind,
             connected: true,
+            present: welcome.self.present === true,
         };
         if (this.room) {
             this.room.maxpeers = welcome.room.max;
@@ -1057,7 +1059,7 @@ class CompanionTransport extends Transport {
     /**
      * Add (or update) a peer of the roster.
      *
-     * @param {{p: string, name: string, kind: string}} entry
+     * @param {{p: string, name: string, kind: string, present: (boolean|undefined)}} entry
      */
     addPeer(entry) {
         if (this.self && entry.p === this.self.peerid) {
@@ -1065,13 +1067,16 @@ class CompanionTransport extends Transport {
         }
         const peer = this.peers.get(entry.p);
         if (!peer) {
-            const added = {peerid: entry.p, name: entry.name, kind: entry.kind, connected: true};
+            // Whether they may present: the server's word (from their signed token), never anything a peer sends.
+            const added = {peerid: entry.p, name: entry.name, kind: entry.kind, connected: true,
+                present: entry.present === true};
             this.peers.set(entry.p, added);
             this.emit('peerjoined', {peer: copyPeer(added)});
             if (this.remote.has(entry.p)) {
                 this.emitTrack(entry.p);
             }
-        } else if (peer.name !== entry.name || peer.kind !== entry.kind) {
+        } else if (peer.name !== entry.name || peer.kind !== entry.kind || peer.present !== (entry.present === true)) {
+            peer.present = entry.present === true;
             peer.name = entry.name;
             peer.kind = entry.kind;
             this.emit('peerupdated', {peer: copyPeer(peer)});

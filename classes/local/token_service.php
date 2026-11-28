@@ -97,6 +97,9 @@ final class token_service {
      * @param string $kind 'attempt' or 'preview'.
      * @param int $max The room size.
      * @param int|null $now Current time.
+     * @param bool $present The person may present (mod/vrroom:present): signed as the claim present, which the
+     *     companion passes on to the others so their browsers take a presenter's floor, questions, slides and
+     *     exhibits from this person. Left out when false.
      * @return array{token: string, expires: int}
      */
     public static function sync_token(
@@ -105,7 +108,8 @@ final class token_service {
         string $name,
         string $kind,
         int $max,
-        ?int $now = null
+        ?int $now = null,
+        bool $present = false
     ): array {
         self::require_configured();
         $now = $now ?? time();
@@ -124,6 +128,9 @@ final class token_service {
             'vrroom' => self::PURPOSE_JOIN,
             'v' => self::VERSION,
         ];
+        if ($present) {
+            $payload['present'] = true;
+        }
         return ['token' => JWT::encode($payload, config::secret(), self::ALG), 'expires' => $expires];
     }
 
