@@ -35,7 +35,7 @@ import Notification from 'core/notification';
 import Pending from 'core/pending';
 import {getString} from 'core/str';
 import {SUBPROTOCOL, CLOSE} from 'vrroomruntime_companion/syncprotocol';
-import {Room} from 'vrroomruntime_companion/livekit';
+import {Room} from 'vrroomruntime_companion/livekit-lazy';
 
 /** Give up after this long (ms). */
 const TIMEOUT = 8000;

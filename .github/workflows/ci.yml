@@ -112,7 +112,7 @@ jobs:
           if grep -rnE --exclude-dir=.git --exclude-dir=node_modules --exclude-dir=build \
               --include='*.php' --include='*.js' --include='*.mjs' --include='*.mustache' --include='*.feature' \
               --include='*.xml' --include='*.json' --include='*.scss' --include='*.css' --include='*.sh' \
-              --exclude=livekit.js \
+              --exclude=livekit-lazy.js \
               -e '@testme' -e 'TODO' -e '^<<<<<<< ' -e '^>>>>>>> ' .; then
             echo "::error::Development leftovers found (TODO, @testme or merge conflict markers)."
             exit 1
@@ -159,7 +159,7 @@ jobs:
           node-version: '22'
 
       # moodle-plugin-ci grunt passes every amd/src file to ESLint by name, so the vendored LiveKit
-      # bundle (amd/src/livekit.js, declared in thirdpartylibs.xml) draws an "ignored file" warning
+      # bundle (amd/src/livekit-lazy.js, declared in thirdpartylibs.xml) draws an "ignored file" warning
       # and fails --max-lint-warnings 0. Lint the directory instead (ESLint then skips the bundle
       # silently once ignorefiles has written the thirdpartylibs.xml entries to .eslintignore), rebuild
       # with this branch's toolchain and fail if the committed amd/build differs.

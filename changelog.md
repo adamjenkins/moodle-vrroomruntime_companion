@@ -5,6 +5,12 @@ All notable changes to this plugin are documented here. The format follows
 
 ## [Unreleased]
 
+### Changed
+- The LiveKit client is the module `vrroomruntime_companion/livekit-lazy` (`amd/src/livekit-lazy.js`, built by
+  `tools/build-livekit.sh`), which Moodle leaves out of `core/first.js`; `transport_companion` and
+  `testconnection` import it by that name.
+- Privacy: the field `actions` on the `vrroomcompanion` and `livepeers` locations.
+
 ### Added
 - The join token's `present` claim (true only), set from `mod/vrroom:present` in `join`; the transport takes a
   peer's `present` from the server's `welcome` and `join` frames only. Browsers take a presenter's floor and

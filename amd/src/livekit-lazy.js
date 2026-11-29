@@ -2,6 +2,8 @@
 /**
  * livekit-client 2.22.3 and the packages it bundles, as one ES module.
  *
+ * Named -lazy so that Moodle leaves it out of core/first.js and loads it only where it is imported.
+ *
  * GENERATED FILE - do not edit. Rebuild with tools/build-livekit.sh
  * (esbuild 0.28.2, --format=esm --target=es2020).
  *

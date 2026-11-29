@@ -51,7 +51,7 @@ import {getStrings} from 'core/str';
 import {Transport} from 'vrroomruntime_builtin/live/transport';
 import {encode, decode} from 'vrroomruntime_builtin/live/codec';
 import * as Proto from 'vrroomruntime_companion/syncprotocol';
-import {Room, RoomEvent, Track} from 'vrroomruntime_companion/livekit';
+import {Room, RoomEvent, Track} from 'vrroomruntime_companion/livekit-lazy';
 
 /** Web service that runs the access checks and returns the tokens. */
 const JOIN_METHOD = 'vrroomruntime_companion_join';

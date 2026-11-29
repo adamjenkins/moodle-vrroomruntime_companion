@@ -14,7 +14,7 @@
 # You should have received a copy of the GNU General Public License
 # along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
 #
-# Builds amd/src/livekit.js: the LiveKit JavaScript client (livekit-client) and the packages it
+# Builds amd/src/livekit-lazy.js: the LiveKit JavaScript client (livekit-client) and the packages it
 # bundles, as one ES module, which Moodle's grunt then turns into an AMD module like any other file
 # in amd/src. Only Room, RoomEvent, Track, ConnectionState and DisconnectReason are exported.
 #
@@ -23,7 +23,7 @@
 #
 # Usage: tools/build-livekit.sh
 #   The npm work happens in a temporary directory (mktemp -d under ${TMPDIR:-/tmp}) that is
-#   removed on exit. Nothing is written into the repository except amd/src/livekit.js.
+#   removed on exit. Nothing is written into the repository except amd/src/livekit-lazy.js.
 #   After running it, update thirdpartylibs.xml if the version changed, then rebuild amd/build.
 #
 # @copyright  2026 Adam Jenkins <adam@wisecat.net>
@@ -35,7 +35,7 @@ LIVEKIT_VERSION="2.22.3"
 ESBUILD_VERSION="0.28.2"
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-OUT="$(cd "${SCRIPT_DIR}/.." && pwd)/amd/src/livekit.js"
+OUT="$(cd "${SCRIPT_DIR}/.." && pwd)/amd/src/livekit-lazy.js"
 
 WORK="$(mktemp -d "${TMPDIR:-/tmp}/vrroom-livekit-build.XXXXXX")"
 cleanup() {
@@ -132,6 +132,8 @@ fi
     echo "/**"
     echo " * livekit-client ${LIVEKIT_VERSION} and the packages it bundles, as one ES module."
     echo " *"
+    echo " * Named -lazy so that Moodle leaves it out of core/first.js and loads it only where it is imported."
+    echo " *"
     echo " * GENERATED FILE - do not edit. Rebuild with tools/build-livekit.sh"
     echo " * (esbuild ${ESBUILD_VERSION}, --format=esm --target=es2020)."
     echo " *"
@@ -142,14 +144,14 @@ fi
     done < "${WORK}/licences.txt"
     echo " */"
     cat "${WORK}/bundle.js"
-} > "${WORK}/livekit.js"
+} > "${WORK}/livekit-lazy.js"
 
-if grep -qF 'import(' "${WORK}/livekit.js"; then
+if grep -qF 'import(' "${WORK}/livekit-lazy.js"; then
     echo "The bundle contains a dynamic import(), which grunt cannot turn into AMD." >&2
     exit 1
 fi
 
-mv "${WORK}/livekit.js" "${OUT}"
+mv "${WORK}/livekit-lazy.js" "${OUT}"
 echo "Wrote ${OUT} ($(wc -c < "${OUT}") bytes)"
 echo "Bundled packages and licences:"
 cat "${WORK}/licences.txt"
