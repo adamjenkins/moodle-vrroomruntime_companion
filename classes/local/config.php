@@ -263,6 +263,14 @@ final class config {
         // after the lock is held, since get_config() may hold a copy from before.
         $factory = \core\lock\lock_config::get_lock_factory(self::COMPONENT);
         $lock = $factory->get_lock(self::SALT_NAME, 10);
+        if (!$lock) {
+            // No lock within 10 s: another join may be making the salt now, so never make a second one here.
+            $stored = (string)$DB->get_field('config_plugins', 'value', ['plugin' => self::COMPONENT, 'name' => self::SALT_NAME]);
+            if (strlen($stored) >= self::SALT_LENGTH) {
+                return $stored;
+            }
+            throw new \moodle_exception('locktimeout');
+        }
         try {
             $stored = (string)$DB->get_field('config_plugins', 'value', ['plugin' => self::COMPONENT, 'name' => self::SALT_NAME]);
             if (strlen($stored) >= self::SALT_LENGTH) {

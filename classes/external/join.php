@@ -131,12 +131,15 @@ class join extends external_api {
             'maxpeers' => new external_value(PARAM_INT, 'Most people in the room'),
             'selfname' => new external_value(PARAM_TEXT, 'Own plain name, as the others see it'),
             'kind' => new external_value(PARAM_ALPHA, 'attempt or preview'),
+            // Raw return values made by this server: a ws(s):// address (checked by config::parse() when it was set,
+            // and PARAM_URL refuses ws://) and a signed JWT.
             'syncurl' => new external_value(PARAM_RAW, 'WebSocket address of the companion service'),
             'token' => new external_value(PARAM_RAW, 'Room token for the companion service'),
             'expires' => new external_value(PARAM_INT, 'When the room token expires (unix time)'),
             'refreshafter' => new external_value(PARAM_INT, 'Seconds after which to ask for a new room token'),
             'voice' => new external_single_structure([
                 'available' => new external_value(PARAM_BOOL, 'Whether the room has voice'),
+                // Raw, as above: the LiveKit wss:// address from the settings and a signed JWT.
                 'url' => new external_value(PARAM_RAW, 'LiveKit address, empty without voice'),
                 'token' => new external_value(PARAM_RAW, 'LiveKit room token, empty without voice or on a refresh'),
                 'expires' => new external_value(PARAM_INT, 'When the LiveKit token expires, 0 without a token'),

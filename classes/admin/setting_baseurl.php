@@ -54,6 +54,7 @@ class setting_baseurl extends \admin_setting_configtext {
             throw new \coding_exception('Unknown address kind: ' . $kind);
         }
         $this->kind = $kind;
+        // Raw: PARAM_URL refuses ws:// and wss://; validate() checks the address with config::parse().
         parent::__construct($name, $visiblename, $description, '', PARAM_RAW_TRIMMED, 60);
     }
 

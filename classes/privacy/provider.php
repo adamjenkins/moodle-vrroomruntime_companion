@@ -53,6 +53,7 @@ class provider implements
             'ipaddress' => 'privacy:metadata:companion:ipaddress',
             'pose' => 'privacy:metadata:companion:pose',
             'actions' => 'privacy:metadata:companion:actions',
+            'role' => 'privacy:metadata:companion:role',
         ], 'privacy:metadata:companion');
 
         $collection->add_external_location_link('livekit', [
@@ -67,6 +68,7 @@ class provider implements
             'pose' => 'privacy:metadata:livepeers:pose',
             'voice' => 'privacy:metadata:livepeers:voice',
             'actions' => 'privacy:metadata:livepeers:actions',
+            'role' => 'privacy:metadata:livepeers:role',
         ], 'privacy:metadata:livepeers');
 
         return $collection;

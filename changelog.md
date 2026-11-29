@@ -3,6 +3,15 @@
 All notable changes to this plugin are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [Unreleased]
+
+### Fixed (release check, 2026-11-29)
+- Privacy metadata names the `kind` and `present` claims the companion service and the others in a live room receive
+  (`role` on `vrroomcompanion` and `livepeers`).
+- The pseudonym salt is never made without its lock: when the lock is not had within 10 s, the stored salt is used, or
+  the join fails with `locktimeout` (`config::salt()`).
+- Reason comments on the five raw parameter types (`setting_baseurl`, `join` returns); GPL header in `styles.css`.
+
 ## [0.2.1] - 2026-11-29
 
 ### Changed
