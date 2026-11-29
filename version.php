@@ -25,11 +25,12 @@
 defined('MOODLE_INTERNAL') || die();
 
 $plugin->component = 'vrroomruntime_companion';
-$plugin->version = 2026112700;
-$plugin->release = '0.2.0';
+$plugin->version = 2026112901;
+$plugin->release = '0.2.1';
 $plugin->maturity = MATURITY_ALPHA;
 // Moodle 5.2.0 (the v5.2.0 tag's public/version.php: 2026042000.00).
 $plugin->requires = 2026042000;
 $plugin->supported = [502, 503];
-// Needs mod_vrroom 0.2.0: the live room check (base::live_preflight()) and the room of one (live fallback).
-$plugin->dependencies = ['mod_vrroom' => 2026112700, 'vrroomruntime_builtin' => 2026100800];
+// Needs mod_vrroom 0.2.1: the live room check (base::live_preflight()), the room of one (live fallback), the
+// presenter's floor, slides and exhibits taken from the companion's welcome and join, and the -lazy module names.
+$plugin->dependencies = ['mod_vrroom' => 2026112901, 'vrroomruntime_builtin' => 2026112901];

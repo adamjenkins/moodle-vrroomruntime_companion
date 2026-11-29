@@ -3,7 +3,7 @@
 All notable changes to this plugin are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
-## [Unreleased]
+## [0.2.1] - 2026-11-29
 
 ### Changed
 - The LiveKit client is the module `vrroomruntime_companion/livekit-lazy` (`amd/src/livekit-lazy.js`, built by

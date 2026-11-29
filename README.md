@@ -14,8 +14,8 @@ service stores nothing and grades nothing.
 ## Requirements
 
 - Moodle 5.2 or 5.3 (`$plugin->supported = [502, 503]`). Continuous integration currently tests Moodle 5.3 only.
-- `mod_vrroom` 0.2.0 (version 2026112700) or later, with its built-in run mode `vrroomruntime_builtin`.
-- The **vrroom-companion** stack (separate repository), 0.2.0 or later for every live room check: the
+- `mod_vrroom` 0.2.1 (version 2026112901) or later, with its built-in run mode `vrroomruntime_builtin`.
+- The **vrroom-companion** stack (separate repository), 0.2.1 or later for every live room check: the
   `vrroom-sync` room service and, for voice, a LiveKit server. An older stack works, but the live room
   check then cannot tell whether it accepts this site's address or how many people it allows per room. Its README explains the installation with rootless Podman (Quadlet units or
   `podman compose`) or Docker, and the reverse proxy for TLS.
