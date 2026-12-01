@@ -1,18 +1,13 @@
 # Changes
 
-## 0.2.1 (2026-11-29) — ALPHA
+## 0.2.2 (2026-12-01) — BETA
 
-Needs mod_vrroom 0.2.1 and the vrroom-companion stack 0.2.1. Not yet tried in a headset, and voice through the
-companion has not been tried with more than a few people.
+Needs mod_vrroom 0.2.1 and the vrroom-companion stack 0.2.1, as 0.2.1 did. Not yet tried in a headset, and voice through
+the companion has not been tried with more than a few people.
 
-For teachers
-
-- **Lighter pages across the site.** The voice library (about 0.76 MB of JavaScript) is now loaded only when
-  a live room connects through the companion, or the connection test runs, instead of on every page of the site.
-  The privacy page now lists what the others in a live room see of you (your seat, a raised hand, a dance move,
-  where you are walking to) and that the companion service passes it on.
-- **Raised hands and the floor work through the companion.** In a live room the person you let speak to the whole
-  room ("Give the floor") and the "Questions open" switch now work when the room runs through the companion
-  service, as they do in small rooms. Moodle signs into each join who may present (the "Present in live rooms"
-  capability), and the companion passes it on. Shared slides and exhibits use the same mark, so a teacher's slide
-  changes and exhibit steps are followed through the companion too. Needs vrroom-sync with the same change.
+- **Maturity: beta.** The plugin is now marked beta instead of alpha.
+- **Privacy page.** It now also says that the companion service and the others in a live room learn whether you are
+  taking part or previewing the room as a teacher, and whether you may present on its screens.
+- **A rare first-join problem fixed.** On a new site, if two people joined a live room at the very same moment while
+  Moodle's lock service was stuck, each could get a differently named room for a few minutes. Now, if the lock can't be
+  had, the join uses the room name already made, or fails with a message, instead of making a second one.

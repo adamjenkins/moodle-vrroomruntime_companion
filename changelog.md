@@ -3,7 +3,13 @@
 All notable changes to this plugin are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
-## [Unreleased]
+## [0.2.2] - 2026-12-01
+
+### Changed
+- Maturity: beta (`MATURITY_BETA`, was alpha). `$plugin->version` 2026120100, `$plugin->release` 0.2.2. Dependencies
+  unchanged (`mod_vrroom` and `vrroomruntime_builtin` 2026112901).
+- CI: each push to a branch has a run of its own (the commit's sha is the concurrency group), so a later commit no
+  longer cancels a release commit's run.
 
 ### Fixed (release check, 2026-11-29)
 - Privacy metadata names the `kind` and `present` claims the companion service and the others in a live room receive
