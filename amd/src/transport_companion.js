@@ -405,6 +405,8 @@ class CompanionTransport extends Transport {
         this.sesskey = options.sesskey !== undefined ? String(options.sesskey) : pagesesskey;
         /** The voice check of this page, once started. */
         this.voicechecking = null;
+        /** Whether this browser's voice check failed (until the voice room connects). */
+        this.voicecheckfailed = false;
         if (typeof options.fetch === 'function') {
             this.fetch = options.fetch;
         } else {
@@ -453,6 +455,7 @@ class CompanionTransport extends Transport {
         this.emitted = new Set();
         /** Whether voice reaches the voice server: null until known, then true or false. */
         this.voiceok = null;
+        this.voicereason = '';
         /** Features the companion service announced in its last welcome (e.g. 'hands1'). */
         this.features = [];
         /** Protocol closes (4000) in a row, and when the current session was welcomed (ms). */
@@ -548,16 +551,24 @@ class CompanionTransport extends Transport {
      * Change the voice state and tell listeners (event 'voice' {available, reason, message, brief}:
      * message for the panel, brief for the 3D view).
      * Sent only on a change: available after the voice room connected, not available when it
-     * could not connect or was lost (the transport keeps retrying, at most once per 30 s).
+     * could not connect or was lost (the transport keeps retrying, at most once per 30 s), or a new
+     * reason while it is down (the session's voice check failed: 'checkfailed' from then on).
      *
      * @param {boolean} available
      * @param {string} reason '', 'unreachable', or 'checkfailed' (the voice check of the session failed).
      */
     setVoice(available, reason) {
-        if (this.voiceok === available) {
+        // Once this browser's voice check failed, voice that is down is down for that reason (the plainer message).
+        if (available) {
+            this.voicecheckfailed = false;
+        } else if (this.voicecheckfailed) {
+            reason = 'checkfailed';
+        }
+        if (this.voiceok === available && this.voicereason === reason) {
             return;
         }
         this.voiceok = available;
+        this.voicereason = reason;
         const text = (keys) => {
             const key = Object.prototype.hasOwnProperty.call(keys, reason) ? keys[reason] : '';
             return key && messages[key] ? messages[key] : '';
@@ -723,8 +734,8 @@ class CompanionTransport extends Transport {
             this.applyWelcome(welcome);
             this.afterWelcome();
             this.setState('joined', '');
-            this.startVoice(this.result.voice);
             this.checkVoiceOnce();
+            this.startVoice(this.result.voice);
             return this.joinInfo();
         }).catch((error) => this.failJoin(error));
         return this.joining;
@@ -1441,7 +1452,7 @@ class CompanionTransport extends Transport {
             if (this.lkroom === room) {
                 Log.debug(LOGPREFIX + 'voice disconnected');
                 this.forgetVoiceRoom();
-                this.setVoice(false, 'unreachable');
+                this.voiceDown();
                 this.scheduleVoiceRetry();
             }
         });
@@ -1457,10 +1468,23 @@ class CompanionTransport extends Transport {
             if (this.lkroom === room) {
                 this.forgetVoiceRoom();
                 disconnectQuietly(room);
-                this.setVoice(false, 'unreachable');
+                this.voiceDown();
                 this.scheduleVoiceRetry();
             }
         });
+    }
+
+    /**
+     * The voice room failed: say so once this session's voice check has its answer (at most its 15 s), so the first
+     * notice already gives the plainer reason when the check fails too (the room shows its first notice only once).
+     */
+    voiceDown() {
+        Promise.resolve(this.voicechecking).catch(() => undefined).then(() => {
+            if (this.isActive() && !this.voiceconnected) {
+                this.setVoice(false, 'unreachable');
+            }
+            return undefined;
+        }).catch((error) => Log.debug(error));
     }
 
     /**
@@ -1501,6 +1525,7 @@ class CompanionTransport extends Transport {
         this.voicechecking = checked.then((result) => {
             Log.debug(LOGPREFIX + 'voice check: ' + result);
             if (result && result !== 'ok' && this.isActive() && !this.voiceconnected) {
+                this.voicecheckfailed = true;
                 this.setVoice(false, 'checkfailed');
             }
             return result;
@@ -1538,6 +1563,7 @@ class CompanionTransport extends Transport {
         // Unknown again until the next session's voice room connects or fails (no event: the
         // session has ended).
         this.voiceok = null;
+        this.voicereason = '';
         if (room) {
             // Not stopping the tracks: the voice chat owns the microphone.
             Promise.resolve().then(() => room.disconnect(false)).catch((error) => Log.debug(error));
