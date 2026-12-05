@@ -13,15 +13,17 @@
  *  - @livekit/mutex@1.1.1 Apache-2.0
  *  - @livekit/protocol@1.50.4 Apache-2.0
  *  - events@3.3.0 MIT
- *  - jose@6.2.12 MIT
+ *  - jose@6.3.0 MIT
  *  - livekit-client@2.22.3 Apache-2.0
  *  - loglevel@1.9.2 MIT
  *  - machina@7.0.1 MIT
  *  - sdp-transform@2.15.0 MIT
- *  - sdp@3.2.2 MIT
+ *  - sdp@3.2.3 MIT
  *  - tslib@2.8.1 0BSD
  *  - typed-emitter@2.1.0 MIT
  *  - webrtc-adapter@9.0.6 BSD-3-Clause
+ *
+ * Their licence texts are in livekit-licences.txt, next to this plugin's LICENSE.
  */
 // node_modules/livekit-client/dist/livekit-client.esm.mjs
 function _mergeNamespaces(n, m) {
@@ -1033,11 +1035,11 @@ var BinaryReader = class {
         while (this.buf[this.pos++] & 128) {
         }
         break;
-      // eslint-disable-next-line
+
       // @ts-ignore TS7029: Fallthrough case in switch
       case WireType.Bit64:
         this.pos += 4;
-      // eslint-disable-next-line
+
       // @ts-ignore TS7029: Fallthrough case in switch
       case WireType.Bit32:
         this.pos += 4;
@@ -2042,7 +2044,7 @@ function makeBinaryFormat() {
         }
         readField(message, reader, field, wireType, options);
       }
-      if (delimitedMessageEncoding && // eslint-disable-line @typescript-eslint/strict-boolean-expressions
+      if (delimitedMessageEncoding &&
       (wireType != WireType.EndGroup || fieldNo !== lengthOrEndTagFieldNo)) {
         throw new Error("invalid end group tag");
       }
@@ -2134,7 +2136,7 @@ function readMessageField(reader, message, options, field) {
     message,
     reader,
     delimited ? field.no : reader.uint32(),
-    // eslint-disable-line @typescript-eslint/strict-boolean-expressions
+
     options,
     delimited
   );
@@ -9835,7 +9837,7 @@ adapterFactory({
 var _a;
 var _b;
 var TypedPromise = class extends (_b = Promise) {
-  // eslint-disable-next-line @typescript-eslint/no-useless-constructor
+
   constructor(executor) {
     super(executor);
   }
@@ -10090,7 +10092,7 @@ var CriticalTimers = class {
 CriticalTimers.setTimeout = function() {
   return setTimeout(...arguments);
 };
-CriticalTimers.setInterval = // eslint-disable-next-line @typescript-eslint/no-implied-eval
+CriticalTimers.setInterval =
 function() {
   return setInterval(...arguments);
 };
@@ -13221,7 +13223,7 @@ var FrameMetadataManager = class {
 var CONNECTION_BACKOFF_MIN_MS = 500;
 var CONNECTION_BACKOFF_MAX_MS = 15e3;
 var BackOffStrategy = class _BackOffStrategy {
-  // eslint-disable-next-line @typescript-eslint/no-empty-function
+
   constructor() {
     this.failedConnectionAttempts = /* @__PURE__ */ new Map();
     this.backOffPromises = /* @__PURE__ */ new Map();

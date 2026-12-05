@@ -23,8 +23,10 @@
 #
 # Usage: tools/build-livekit.sh
 #   The npm work happens in a temporary directory (mktemp -d under ${TMPDIR:-/tmp}) that is
-#   removed on exit. Nothing is written into the repository except amd/src/livekit-lazy.js.
-#   After running it, update thirdpartylibs.xml if the version changed, then rebuild amd/build.
+#   removed on exit. Nothing is written into the repository except amd/src/livekit-lazy.js and
+#   livekit-licences.txt (the licence file of every bundled package, as the MIT, BSD and Apache
+#   licences ask a copy to carry). After running it, update thirdpartylibs.xml if the version
+#   changed, then rebuild amd/build.
 #
 # @copyright  2026 Adam Jenkins <adam@wisecat.net>
 # @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
@@ -36,6 +38,7 @@ ESBUILD_VERSION="0.28.2"
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 OUT="$(cd "${SCRIPT_DIR}/.." && pwd)/amd/src/livekit-lazy.js"
+NOTICES="$(cd "${SCRIPT_DIR}/.." && pwd)/livekit-licences.txt"
 
 WORK="$(mktemp -d "${TMPDIR:-/tmp}/vrroom-livekit-build.XXXXXX")"
 cleanup() {
@@ -62,6 +65,9 @@ cat > "${WORK}/licences.cjs" <<'EOF'
 const fs = require('fs');
 const path = require('path');
 const work = process.argv[2];
+// Licence texts for packages that publish none in their npm package, taken from their source repository at the same
+// version (tools/licences/<name with / as ->@<version>.txt): a new version needs its own file.
+const fallbacks = process.argv[3];
 const meta = JSON.parse(fs.readFileSync(path.join(work, 'meta.json'), 'utf8'));
 const readPackage = (dir) => JSON.parse(fs.readFileSync(path.join(dir, 'package.json'), 'utf8'));
 // Find an installed dependency the way Node does: the nearest node_modules upwards.
@@ -104,6 +110,7 @@ Object.keys(meta.inputs).forEach((input) => {
     }
 });
 const lines = [];
+const notices = [];
 seen.forEach((dir) => {
     const pkg = readPackage(dir);
     let licence = pkg.license;
@@ -115,11 +122,29 @@ seen.forEach((dir) => {
     }
     licence = String(licence || 'UNKNOWN').replace(/\*\//g, '');
     lines.push(pkg.name + '@' + pkg.version + ' ' + licence);
+    // The package's own licence file(s), for livekit-licences.txt.
+    const files = fs.readdirSync(dir).filter((f) => /^(licen[cs]e|copying|notice)([.-].*)?$/i.test(f)).sort();
+    const texts = files.map((f) => fs.readFileSync(path.join(dir, f), 'utf8').trim()).filter((t) => t !== '');
+    const fallback = path.join(fallbacks, pkg.name.replace(/^@/, '').replace(/\//g, '-') + '@' + pkg.version + '.txt');
+    if (!texts.length && fs.existsSync(fallback)) {
+        texts.push(fs.readFileSync(fallback, 'utf8').trim());
+    }
+    notices.push({key: pkg.name + '@' + pkg.version, licence, text: texts.join('\n\n')});
 });
 lines.sort();
 process.stdout.write(Array.from(new Set(lines)).join('\n') + '\n');
+const unique = new Map();
+notices.forEach((n) => unique.set(n.key, n));
+const sorted = Array.from(unique.values()).sort((a, b) => (a.key < b.key ? -1 : 1));
+const missing = sorted.filter((n) => n.text === '').map((n) => n.key);
+if (missing.length) {
+    process.stderr.write('No licence file in: ' + missing.join(', ') + '\n');
+    process.exit(1);
+}
+fs.writeFileSync(path.join(work, 'notices.txt'), sorted.map((n) => '== ' + n.key + ' (' + n.licence + ') ==\n\n'
+    + n.text + '\n').join('\n'));
 EOF
-node "${WORK}/licences.cjs" "${WORK}" > "${WORK}/licences.txt"
+node "${WORK}/licences.cjs" "${WORK}" "${SCRIPT_DIR}/licences" > "${WORK}/licences.txt"
 
 if grep -q 'UNKNOWN' "${WORK}/licences.txt"; then
     echo "A bundled package has no licence in its package.json:" >&2
@@ -142,16 +167,33 @@ fi
     while IFS= read -r line; do
         echo " *  - ${line}"
     done < "${WORK}/licences.txt"
+    echo " *"
+    echo " * Their licence texts are in livekit-licences.txt, next to this plugin's LICENSE."
     echo " */"
-    cat "${WORK}/bundle.js"
+    # The packages' own ESLint directives go: under the file-wide disable above, ESLint reports each one as unused.
+    sed -E 's#[[:space:]]*// eslint-(disable|enable)[^[:cntrl:]]*$##' "${WORK}/bundle.js"
 } > "${WORK}/livekit-lazy.js"
+
+if tail -n +2 "${WORK}/livekit-lazy.js" | grep -qE 'eslint-(disable|enable)'; then
+    echo "The bundle still contains an ESLint directive after its first line." >&2
+    exit 1
+fi
 
 if grep -qF 'import(' "${WORK}/livekit-lazy.js"; then
     echo "The bundle contains a dynamic import(), which grunt cannot turn into AMD." >&2
     exit 1
 fi
 
+{
+    echo "Licences of the packages bundled in amd/src/livekit-lazy.js (livekit-client ${LIVEKIT_VERSION} and its"
+    echo "production dependency tree), each package's own licence file as published on npm."
+    echo "GENERATED FILE - do not edit. Rebuild with tools/build-livekit.sh."
+    echo
+    cat "${WORK}/notices.txt"
+} > "${WORK}/livekit-licences.txt"
+
 mv "${WORK}/livekit-lazy.js" "${OUT}"
-echo "Wrote ${OUT} ($(wc -c < "${OUT}") bytes)"
+mv "${WORK}/livekit-licences.txt" "${NOTICES}"
+echo "Wrote ${OUT} ($(wc -c < "${OUT}") bytes) and ${NOTICES}"
 echo "Bundled packages and licences:"
 cat "${WORK}/licences.txt"
