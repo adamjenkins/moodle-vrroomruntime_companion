@@ -91,7 +91,7 @@ says that voice will not reach them there. Moodle gives a person at most 3 such 
 Moodle answers each browser's questions about the others (may they moderate, did you block them,
 can you message them) through `vrroomruntime_companion_peers`; the companion service sees only
 pseudonymous ids. A teacher's mute is enforced by the voice server when the companion has its
-LiveKit admin settings (the test page says which); private conversations are enforced by the voice
+LiveKit admin settings (the test page says which); one-to-one and group talks are enforced by the voice
 server's subscription permissions.
 
 ## How it works

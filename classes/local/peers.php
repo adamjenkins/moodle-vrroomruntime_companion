@@ -49,16 +49,16 @@ final class peers {
 
     /**
      * The activity's person-menu settings the companion enforces: whether moderators may mute each other
-     * (vrroom.teachermute, default off) and whether private conversations are allowed (vrroom.privatetalk, default on).
+     * (vrroom.teachermute, default off) and whether one-to-one talks are allowed (vrroom.onetoone, default on).
      * An older mod_vrroom without the columns gets the defaults.
      *
      * @param \stdClass $vrroom The activity row.
-     * @return array{teachermute: bool, privatetalk: bool}
+     * @return array{teachermute: bool, onetoone: bool}
      */
     public static function settings(\stdClass $vrroom): array {
         return [
             'teachermute' => !empty($vrroom->teachermute),
-            'privatetalk' => !isset($vrroom->privatetalk) || !empty($vrroom->privatetalk),
+            'onetoone' => !isset($vrroom->onetoone) || !empty($vrroom->onetoone),
         ];
     }
 

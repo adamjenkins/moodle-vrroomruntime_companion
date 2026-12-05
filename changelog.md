@@ -17,13 +17,13 @@ All notable changes to this plugin are documented here. The format follows
   `checkfailed` when it fails, unless the real voice room has connected. New strings `voicecheckfailed` and
   `voicecheckfailedshort`. `$plugin->version` 2026120500 (new service).
 - Person menu (mod_vrroom's spec `SPEC-2026-12-05-person-menu-wire.md`): join token claims `moderate: true`
-  (mod/vrroom:moderate), `teachermute: true` and `privatetalk: false` (the activity's settings), each left out at its
+  (mod/vrroom:moderate), `teachermute: true` and `onetoone: false` (the activity's settings), each left out at its
   default; web service `vrroomruntime_companion_peers(cmid, peerids[])` (moderate, blocked, canmessage, messageurl for
   the caller; `local\peers` maps pseudonymous peer ids back to the users who may view the activity, and calls builtin's
   `room_manager::messaging()`); `runtime::user_of_peer()` for reports; transport `getPeerDetails(peerids)` and
-  `setPrivatePartner(peerid|null)` (LiveKit `setTrackSubscriptionPermissions` and unsubscribing everyone else); close
+  `setTalkCircle(peerids|null)` and `setOneToOnePartner(peerid|null)` (LiveKit `setTrackSubscriptionPermissions` and unsubscribing everyone else); close
   code 4412 'removed' (no retry, string `liveremoved`); the test page's line on enforced mute (the challenge's
-  `livekitadmin`). Privacy texts name the moderate role, one-to-one messages, private conversation partners and teacher
+  `livekitadmin`). Privacy texts name the moderate role, one-to-one messages, one-to-one and group talk partners and teacher
   actions. Dependencies: mod_vrroom 2026120502, vrroomruntime_builtin 2026120500. `$plugin->version` 2026120501.
 - `livekit-licences.txt`: each bundled package's licence file, written by `tools/build-livekit.sh`.
 

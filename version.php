@@ -32,6 +32,6 @@ $plugin->maturity = MATURITY_BETA;
 $plugin->requires = 2026100500;
 $plugin->supported = [503, 503];
 // Needs mod_vrroom 2026120502 (the person menu: base::user_of_peer(), mod/vrroom:moderate, vrroom.teachermute and
-// vrroom.privatetalk) and vrroomruntime_builtin 2026120500 (room_manager::messaging()), on top of 0.2.1's live room
+// vrroom.onetoone) and vrroomruntime_builtin 2026120500 (room_manager::messaging()), on top of 0.2.1's live room
 // check, room of one, presenter's floor and -lazy module names.
 $plugin->dependencies = ['mod_vrroom' => 2026120502, 'vrroomruntime_builtin' => 2026120500];

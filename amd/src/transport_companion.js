@@ -440,8 +440,8 @@ class CompanionTransport extends Transport {
         this.sesskey = options.sesskey !== undefined ? String(options.sesskey) : pagesesskey;
         /** The voice check of this page, once started. */
         this.voicechecking = null;
-        /** The partner of a private conversation (peer id), or null. */
-        this.privatepartner = null;
+        /** The other members of this browser's talk circle (sorted peer ids), or null. */
+        this.talkcircle = null;
                 /** Whether this browser's voice check failed (until the voice room connects). */
         this.voicecheckfailed = false;
         if (typeof options.fetch === 'function') {
@@ -1474,8 +1474,8 @@ class CompanionTransport extends Transport {
             if (this.lkroom !== room) {
                 return;
             }
-            // In a private conversation only the partner is heard (autoSubscribe takes everyone else's too).
-            if (this.privatepartner && participant && participant.identity !== this.privatepartner) {
+            // In a talk circle only its members are heard (autoSubscribe takes everyone else's too).
+            if (participant && !this.inTalkCircle(participant.identity)) {
                 unsubscribeQuietly(publication);
                 return;
             }
@@ -1505,7 +1505,7 @@ class CompanionTransport extends Transport {
             }
             this.voiceconnected = true;
             this.setVoice(true, '');
-            this.applyPrivatePartner();
+            this.applyTalkCircle();
             return this.publishLocal();
         }).catch((error) => {
             Log.debug(error);
@@ -1519,41 +1519,63 @@ class CompanionTransport extends Transport {
     }
 
     /**
-     * A private conversation (person menu, feature private1): while it lasts only the partner may subscribe to this
-     * browser's voice and this browser hears only the partner. The voice server enforces the first (LiveKit
-     * subscription permissions, which hold against any other client); the second is this browser unsubscribing.
-     * mod_vrroom calls this for a mutual pair only (A.pv = B and B.pv = A), and with null when it ends.
+     * A talk circle (person menu): a one-to-one talk, or a group talk at a teacher's orb. While it lasts only its other
+     * members may subscribe to this browser's voice, and this browser hears only them. The voice server enforces the
+     * first (LiveKit publisher-side subscription permissions, which hold against any other client); the second is this
+     * browser unsubscribing. mod_vrroom calls this with the circle's current other members (again on every join and
+     * leave), and with null when it ends.
      *
-     * @param {string|null} peerid The partner's peer id, or null.
+     * @param {string[]|null} peerids The other members, or null.
      */
-    setPrivatePartner(peerid) {
-        const partner = Proto.isPeerId(peerid) ? peerid : null;
-        if (partner === this.privatepartner) {
+    setTalkCircle(peerids) {
+        const members = Array.isArray(peerids)
+            ? Array.from(new Set(peerids.filter((id) => Proto.isPeerId(id)))).sort() : [];
+        const circle = Array.isArray(peerids) ? members : null;
+        if (JSON.stringify(circle) === JSON.stringify(this.talkcircle)) {
             return;
         }
-        this.privatepartner = partner;
-        this.applyPrivatePartner();
+        this.talkcircle = circle;
+        this.applyTalkCircle();
     }
 
     /**
-     * Apply the private partner to the voice room, when connected (again after a reconnect).
+     * A one-to-one talk: a circle of the partner alone.
+     *
+     * @param {string|null} peerid The partner's peer id, or null.
      */
-    applyPrivatePartner() {
+    setOneToOnePartner(peerid) {
+        this.setTalkCircle(peerid ? [peerid] : null);
+    }
+
+    /**
+     * Whether a remote participant may be heard now: anyone without a circle, only its members within one.
+     *
+     * @param {string} identity The participant's identity (its peer id).
+     * @returns {boolean}
+     */
+    inTalkCircle(identity) {
+        return !this.talkcircle || this.talkcircle.includes(identity);
+    }
+
+    /**
+     * Apply the talk circle to the voice room, when connected (again after a reconnect).
+     */
+    applyTalkCircle() {
         const room = this.lkroom;
         if (!room || !this.voiceconnected) {
             return;
         }
-        const partner = this.privatepartner || null;
-        Promise.resolve().then(() => (partner
-            ? room.localParticipant.setTrackSubscriptionPermissions(false, [{participantIdentity: partner, allowAll: true}])
+        const circle = this.talkcircle;
+        Promise.resolve().then(() => (circle
+            ? room.localParticipant.setTrackSubscriptionPermissions(false,
+                circle.map((id) => ({participantIdentity: id, allowAll: true})))
             : room.localParticipant.setTrackSubscriptionPermissions(true))).catch((error) => Log.debug(error));
         room.remoteParticipants.forEach((participant) => {
             participant.trackPublications.forEach((publication) => {
                 if (publication.kind !== Track.Kind.Audio) {
                     return;
                 }
-                const want = !partner || participant.identity === partner;
-                if (want) {
+                if (this.inTalkCircle(participant.identity)) {
                     try {
                         publication.setSubscribed(true);
                     } catch (error) {
