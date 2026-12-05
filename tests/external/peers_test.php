@@ -140,6 +140,41 @@ final class peers_test extends \advanced_testcase {
     }
 
     /**
+     * With groups, a viewer gets details only of people who can be in a room the viewer may join: members of the
+     * viewer's own groups (builtin's allowed_groups()) and people who may enter every group's room (accessallgroups);
+     * nobody from another group, and nobody of another activity.
+     */
+    public function test_details_scope(): void {
+        global $DB;
+        [$cmid, $course, $vrroom] = $this->create_activity();
+        $DB->set_field('course_modules', 'groupmode', SEPARATEGROUPS, ['id' => $cmid]);
+        rebuild_course_cache((int)$course->id, true);
+        $generator = $this->getDataGenerator();
+        $g1 = $generator->create_group(['courseid' => $course->id]);
+        $g2 = $generator->create_group(['courseid' => $course->id]);
+        $viewer = $generator->create_and_enrol($course, 'student');
+        $mate = $generator->create_and_enrol($course, 'student');
+        $other = $generator->create_and_enrol($course, 'student');
+        $teacher = $generator->create_and_enrol($course, 'editingteacher');
+        $generator->create_group_member(['groupid' => $g1->id, 'userid' => $viewer->id]);
+        $generator->create_group_member(['groupid' => $g1->id, 'userid' => $mate->id]);
+        $generator->create_group_member(['groupid' => $g2->id, 'userid' => $other->id]);
+        [, , $elsewhere] = $this->create_activity($course);
+
+        $peer = fn(\stdClass $user, \stdClass $room) => config::peer_id((int)$user->id, (int)$room->id);
+        $this->setUser($viewer);
+        $result = external_api::clean_returnvalue(peers::execute_returns(), peers::execute($cmid, [
+            $peer($mate, $vrroom), $peer($other, $vrroom), $peer($teacher, $vrroom), $peer($mate, $elsewhere),
+        ]));
+        $this->assertEqualsCanonicalizing([$peer($mate, $vrroom), $peer($teacher, $vrroom)], array_column($result, 'peerid'));
+
+        // A teacher who may enter every group's room gets everyone.
+        $this->setUser($teacher);
+        $result = peers::execute($cmid, [$peer($mate, $vrroom), $peer($other, $vrroom)]);
+        $this->assertEqualsCanonicalizing([$peer($mate, $vrroom), $peer($other, $vrroom)], array_column($result, 'peerid'));
+    }
+
+    /**
      * Someone who cannot view the activity gets an exception; too many peer ids are refused.
      */
     public function test_access_and_limit(): void {

@@ -27,7 +27,7 @@ All notable changes to this plugin are documented here. The format follows
   actions; `livepeers:look`. Avatar looks in companion rooms: `vrroomruntime_companion_peers` returns appearance,
   picture and assets (builtin's `room_manager::appearances()`, the avatar_appearance hook), and the transport asks for
   them as people join (batched, 200 ms) and on each token refresh, and carries them on its peers (`peerupdated`), as
-  the mesh does; test `peers_test::test_details_look` (failed first: no appearance key). Dependencies: mod_vrroom 2026120502, vrroomruntime_builtin 2026120500. `$plugin->version` 2026120501.
+  the mesh does; test `peers_test::test_details_look` (failed first: no appearance key). With groups, the details are only of people in the viewer's groups (builtin's `allowed_groups()`) or with accessallgroups; test `test_details_scope` (failed first: another group's student was returned). Dependencies: mod_vrroom 2026120502, vrroomruntime_builtin 2026120500. `$plugin->version` 2026120501.
 - `livekit-licences.txt`: each bundled package's licence file, written by `tools/build-livekit.sh`.
 
 ### Changed

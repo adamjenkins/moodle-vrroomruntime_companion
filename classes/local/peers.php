@@ -16,6 +16,7 @@
 
 namespace vrroomruntime_companion\local;
 
+use vrroomruntime_builtin\local\live\access as builtin_access;
 use vrroomruntime_builtin\local\live\room_manager;
 
 /**
@@ -107,7 +108,7 @@ final class peers {
      *     ids Moodle knows.
      */
     public static function details(\stdClass $vrroom, \context_module $context, int $viewerid, array $peerids): array {
-        $users = self::users_of_peers($vrroom, $peerids);
+        $users = self::in_reach($vrroom, $context, $viewerid, self::users_of_peers($vrroom, $peerids));
         $messaging = room_manager::messaging($viewerid, array_values($users));
         // How they look, from the avatar_appearance listeners (local_vravatar), as on the mesh's roster.
         $rows = [];
@@ -127,6 +128,33 @@ final class peers {
             ] + $messaging[$userid];
         }
         return $details;
+    }
+
+    /**
+     * The people who can be in a room the viewer may join, so that nobody learns about a person of another group.
+     * Without groups: everyone. With groups: members of the groups whose rooms the viewer may join (builtin's
+     * allowed_groups(), all groups for accessallgroups), and those who may join every group's room (accessallgroups),
+     * such as a teacher who is in no group. Which room of the group a person is in, Moodle does not know: only the
+     * companion service does, and it never tells who anyone is.
+     *
+     * @param \stdClass $vrroom The activity.
+     * @param \context_module $context Its context.
+     * @param int $viewerid The viewer.
+     * @param array $users Peer id => user id.
+     * @return array<string, int> The same, without the people out of the viewer's reach.
+     */
+    private static function in_reach(\stdClass $vrroom, \context_module $context, int $viewerid, array $users): array {
+        $cm = get_fast_modinfo((int)$vrroom->course, $viewerid)->get_cm((int)$context->instanceid);
+        if (!$users || groups_get_activity_groupmode($cm) == NOGROUPS) {
+            return $users;
+        }
+        $groupids = array_keys(builtin_access::allowed_groups($cm, $context, $viewerid));
+        $members = [];
+        foreach ($groupids as $groupid) {
+            $members += array_flip(array_map('intval', array_keys(groups_get_members($groupid, 'u.id'))));
+        }
+        return array_filter($users, fn(int $userid) => isset($members[$userid])
+            || has_capability('moodle/site:accessallgroups', $context, $userid));
     }
 
     /**
