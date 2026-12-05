@@ -110,8 +110,11 @@ final class preflight {
             return [
                 'status' => self::WARNING,
                 'headline' => get_string('preflight_warn', $component, get_string('preflight_refused', $component)),
-                'detail' => get_string('preflight_refuseddetail', $component,
-                    (object)['line' => $refused['text'], 'scope' => get_string('refused_scope', $component)]),
+                'detail' => get_string(
+                    'preflight_refuseddetail',
+                    $component,
+                    (object)['line' => $refused['text'], 'scope' => get_string('refused_scope', $component)]
+                ),
                 'fix' => $admin ? $refused['fix'] : [get_string('preflight_fixteacher', $component)],
                 'link' => $link,
             ];

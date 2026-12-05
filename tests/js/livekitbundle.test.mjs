@@ -62,7 +62,7 @@ test('every bundled package has its licence notice in livekit-licences.txt', () 
     const notices = readFileSync(NOTICES, 'utf8');
     // One section per package: a line "== name@version (licence) ==", then the package's licence file.
     const sections = new Map();
-    const parts = notices.split(/^== (\S+@\S+) \([^)]*\) ==$/m);
+    const parts = notices.split(/^== (\S+@\S+) \(.*\) ==$/m);
     for (let i = 1; i < parts.length; i += 2) {
         sections.set(parts[i], parts[i + 1].trim());
     }

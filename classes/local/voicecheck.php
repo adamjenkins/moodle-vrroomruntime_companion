@@ -60,8 +60,10 @@ final class voicecheck {
         }
         $cache = self::cache();
         $key = 'u' . $userid;
-        $times = array_values(array_filter((array)($cache->get($key) ?: []),
-            fn($t) => is_int($t) && $t > $now - self::WINDOW));
+        $times = array_values(array_filter(
+            (array)($cache->get($key) ?: []),
+            fn($t) => is_int($t) && $t > $now - self::WINDOW
+        ));
         if (count($times) >= self::LIMIT) {
             return self::LIMITED;
         }

@@ -279,14 +279,24 @@ final class connection_tester_test extends \advanced_testcase {
      * Parsing: the agreed shape, the window in seconds, unknown names as other, and anything malformed refused.
      */
     public function test_refused_parse(): void {
-        $this->assertSame(['minutes' => 60, 'total' => 0, 'reasons' => []],
-            connection_tester::refused(['minutes' => 60, 'total' => 0, 'reasons' => []]));
-        $this->assertSame(['minutes' => 60, 'total' => 5, 'reasons' => ['full' => 3, 'origin' => 2]],
-            connection_tester::refused(['window' => 3600, 'total' => 5, 'reasons' => ['origin' => 2, 'full' => 3]]));
+        $this->assertSame(
+            ['minutes' => 60, 'total' => 0, 'reasons' => []],
+            connection_tester::refused(['minutes' => 60, 'total' => 0, 'reasons' => []])
+        );
+        $this->assertSame(
+            ['minutes' => 60, 'total' => 5, 'reasons' => ['full' => 3, 'origin' => 2]],
+            connection_tester::refused(['window' => 3600, 'total' => 5, 'reasons' => ['origin' => 2, 'full' => 3]])
+        );
         // Unknown names count as other; zero counts are left out; equal counts follow the display order.
-        $this->assertSame(['minutes' => 60, 'total' => 4, 'reasons' => ['other' => 2, 'signature' => 1, 'busy' => 1]],
+        $this->assertSame(
+            ['minutes' => 60, 'total' => 4, 'reasons' => ['other' => 2, 'signature' => 1, 'busy' => 1]],
             connection_tester::refused(['minutes' => 60, 'total' => 4,
-                'reasons' => ['busy' => 1, 'newthing' => 1, 'other' => 1, 'signature' => 1, 'full' => 0]]));
+            'reasons' => ['busy' => 1,
+            'newthing' => 1,
+            'other' => 1,
+            'signature' => 1,
+            'full' => 0]])
+        );
         $bad = [
             null, 'x', [], ['minutes' => 60, 'total' => 1],
             ['minutes' => 60, 'total' => 2, 'reasons' => ['full' => 1]],
@@ -326,16 +336,23 @@ final class connection_tester_test extends \advanced_testcase {
 
         $summary = connection_tester::refused_summary(connection_tester::refused(['minutes' => 60, 'total' => 3,
             'reasons' => ['full' => 2, 'shape' => 1]]));
-        $this->assertSame([get_string('refusedfix_full', $component), get_string('refusedfix_foreign', $component)],
-            $summary['fix']);
+        $this->assertSame(
+            [get_string('refusedfix_full', $component), get_string('refusedfix_foreign', $component)],
+            $summary['fix']
+        );
         $this->assertFalse($summary['warn']);
 
-        $this->assertSame(['text' => 'Refused in the last hour: none.', 'fix' => [], 'warn' => false],
-            connection_tester::refused_summary(['minutes' => 60, 'total' => 0, 'reasons' => []]));
-        $this->assertSame(['text' => get_string('refused_notreported', $component), 'fix' => [], 'warn' => false],
-            connection_tester::refused_summary(null));
+        $this->assertSame(
+            ['text' => 'Refused in the last hour: none.', 'fix' => [], 'warn' => false],
+            connection_tester::refused_summary(['minutes' => 60, 'total' => 0, 'reasons' => []])
+        );
+        $this->assertSame(
+            ['text' => get_string('refused_notreported', $component), 'fix' => [], 'warn' => false],
+            connection_tester::refused_summary(null)
+        );
         $this->assertSame('Refused in the last 30 minutes: 1 (other 1).', connection_tester::refused_summary(
-            connection_tester::refused(['minutes' => 30, 'total' => 1, 'reasons' => ['other' => 1]]))['text']);
+            connection_tester::refused(['minutes' => 30, 'total' => 1, 'reasons' => ['other' => 1]])
+        )['text']);
     }
 
     /**

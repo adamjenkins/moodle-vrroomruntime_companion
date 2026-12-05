@@ -401,8 +401,8 @@ class CompanionTransport extends Transport {
         this.call = typeof options.call === 'function' ? options.call : defaultCall;
         this.voicecheck = typeof options.voicecheck === 'function' ? options.voicecheck : defaultVoiceCheck;
         this.store = options.store !== undefined ? options.store : sessionStore();
-        this.sesskey = options.sesskey !== undefined ? String(options.sesskey)
-            : (typeof M !== 'undefined' && M.cfg && M.cfg.sesskey ? String(M.cfg.sesskey) : '');
+        const pagesesskey = typeof M !== 'undefined' && M.cfg && M.cfg.sesskey ? String(M.cfg.sesskey) : '';
+        this.sesskey = options.sesskey !== undefined ? String(options.sesskey) : pagesesskey;
         /** The voice check of this page, once started. */
         this.voicechecking = null;
         if (typeof options.fetch === 'function') {

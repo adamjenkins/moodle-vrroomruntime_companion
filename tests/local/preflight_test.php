@@ -212,8 +212,10 @@ final class preflight_test extends \advanced_testcase {
         $refused = ['minutes' => 60, 'total' => 12, 'reasons' => ['signature' => 10, 'issuer' => 2]];
         $check = preflight::check(null, $context, $this->tester($this->companion(['refused' => $refused])));
         $this->assertSame(preflight::WARNING, $check['status']);
-        $this->assertSame(get_string('preflight_warn', self::COMPONENT, get_string('preflight_refused', self::COMPONENT)),
-            $check['headline']);
+        $this->assertSame(
+            get_string('preflight_warn', self::COMPONENT, get_string('preflight_refused', self::COMPONENT)),
+            $check['headline']
+        );
         $this->assertStringStartsWith('Refused in the last hour: 12 (wrong secret 10, site not allowed 2).', $check['detail']);
         $this->assertSame([get_string('refusedfix_signature', self::COMPONENT),
             get_string('refusedfix_issuer', self::COMPONENT, config::issuer())], $check['fix']);
@@ -222,8 +224,10 @@ final class preflight_test extends \advanced_testcase {
         $refused = ['minutes' => 60, 'total' => 3, 'reasons' => ['full' => 3]];
         $check = preflight::check(null, $context, $this->tester($this->companion(['refused' => $refused])));
         $this->assertSame(preflight::OK, $check['status']);
-        $this->assertSame(get_string('preflight_oknovoice', self::COMPONENT, 50) . ' Refused in the last hour: 3 (room full 3).',
-            $check['detail']);
+        $this->assertSame(
+            get_string('preflight_oknovoice', self::COMPONENT, 50) . ' Refused in the last hour: 3 (room full 3).',
+            $check['detail']
+        );
 
         // A teacher gets the warning with the teacher's advice, not the settings.
         \cache::make_from_params(\cache_store::MODE_APPLICATION, self::COMPONENT, 'preflight')->purge();
