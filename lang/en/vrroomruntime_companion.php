@@ -125,6 +125,7 @@ $string['refusedreason_origin'] = 'page address not allowed';
 $string['refusedreason_other'] = 'other';
 $string['refusedreason_protocol'] = 'protocol differs';
 $string['refusedreason_purpose'] = 'wrong kind of token';
+$string['refusedreason_removed'] = 'removed by a teacher';
 $string['refusedreason_shape'] = 'not a token';
 $string['refusedreason_signature'] = 'wrong secret';
 $string['refusedreason_subprotocol'] = 'outdated browser client';

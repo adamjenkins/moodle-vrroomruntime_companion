@@ -68,10 +68,13 @@ final class connection_tester {
 
     /** @var string[] Reasons a companion gives for a refused connection (vrroom-sync diagnostics.js), in display order. */
     public const REFUSAL_REASONS = ['signature', 'issuer', 'origin', 'expired', 'times', 'full', 'busy', 'malformed',
-        'protocol', 'shape', 'purpose', 'claims', 'subprotocol', 'other'];
+        'protocol', 'shape', 'purpose', 'claims', 'subprotocol', 'removed', 'other'];
 
     /** @var string[] Reasons that point to a setting of this site or of the companion: the teachers' check warns. */
     public const REFUSAL_WARN = ['signature', 'issuer', 'origin', 'expired', 'times'];
+
+    /** @var string[] Reasons that need no fix: a teacher removed the person from the live room (vrroom-sync, person menu). */
+    private const REFUSAL_NOFIX = ['removed'];
 
     /** @var array<string, string> Fix step (refusedfix_<group>) by reason; the rest are 'foreign'. */
     private const REFUSAL_FIX = ['signature' => 'signature', 'issuer' => 'issuer', 'origin' => 'origin', 'expired' => 'clock',
@@ -350,6 +353,9 @@ final class connection_tester {
         $fix = [];
         foreach ($refused['reasons'] as $name => $count) {
             $parts[] = get_string('refusedreason_' . $name, $component) . ' ' . $count;
+            if (in_array($name, self::REFUSAL_NOFIX, true)) {
+                continue;
+            }
             $group = self::REFUSAL_FIX[$name] ?? 'foreign';
             if (!isset($fix[$group])) {
                 $site = in_array($group, ['issuer', 'origin'], true)

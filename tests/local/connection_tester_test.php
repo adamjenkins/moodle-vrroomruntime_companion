@@ -343,6 +343,13 @@ final class connection_tester_test extends \advanced_testcase {
         );
         $this->assertFalse($summary['warn']);
 
+        // A removed person's rejoin attempts (person menu) are named, and need no fix.
+        $summary = connection_tester::refused_summary(connection_tester::refused(['minutes' => 60, 'total' => 4,
+            'reasons' => ['removed' => 3, 'full' => 1]]));
+        $this->assertSame('Refused in the last hour: 4 (removed by a teacher 3, room full 1).', $summary['text']);
+        $this->assertSame([get_string('refusedfix_full', $component)], $summary['fix']);
+        $this->assertFalse($summary['warn']);
+
         $this->assertSame(
             ['text' => 'Refused in the last hour: none.', 'fix' => [], 'warn' => false],
             connection_tester::refused_summary(['minutes' => 60, 'total' => 0, 'reasons' => []])

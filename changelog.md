@@ -22,7 +22,7 @@ All notable changes to this plugin are documented here. The format follows
   the caller; `local\peers` maps pseudonymous peer ids back to the users who may view the activity, and calls builtin's
   `room_manager::messaging()`); `runtime::user_of_peer()` for reports; transport `getPeerDetails(peerids)` and
   `setTalkCircle(peerids|null)` and `setOneToOnePartner(peerid|null)` (LiveKit `setTrackSubscriptionPermissions` and unsubscribing everyone else); close
-  code 4412 'removed' (no retry, string `liveremoved`); the test page's line on enforced mute (the challenge's
+  code 4412 'removed' (no retry, string `liveremoved`); refused reason 'removed' ("removed by a teacher", no fix step); the test page's line on enforced mute (the challenge's
   `livekitadmin`). Privacy texts name the moderate role, one-to-one messages, one-to-one and group talk partners and teacher
   actions. Dependencies: mod_vrroom 2026120502, vrroomruntime_builtin 2026120500. `$plugin->version` 2026120501.
 - `livekit-licences.txt`: each bundled package's licence file, written by `tools/build-livekit.sh`.
