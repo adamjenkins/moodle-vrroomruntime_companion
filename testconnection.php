@@ -55,7 +55,8 @@ echo html_writer::tag('p', html_writer::link($settingsurl, s(get_string('testbac
 $none = get_string('none');
 $companionurl = config::base_url();
 $livekiturl = config::livekit_url();
-echo html_writer::start_tag('dl', ['class' => 'row']);
+// No gutters (g-0): this list is not in a container, and a .row's negative margins made a phone screen scroll sideways.
+echo html_writer::start_tag('dl', ['class' => 'row g-0']);
 echo html_writer::tag('dt', s(get_string('url', $component)), ['class' => 'col-sm-3']);
 echo html_writer::tag('dd', s($companionurl !== '' ? $companionurl : $none), ['class' => 'col-sm-9']);
 echo html_writer::tag('dt', s(get_string('livekiturl', $component)), ['class' => 'col-sm-3']);
@@ -124,7 +125,8 @@ if ($results !== null) {
         }
         $table->data[] = $row;
     }
-    echo html_writer::table($table);
+    // Scrolls in its column rather than widening the page under the block drawer.
+    echo html_writer::div(html_writer::table($table), 'table-responsive');
 
     // Refused connections in the last hour (vrroom-sync 0.2.2), once the companion has answered the challenge.
     if (array_key_exists('features', $service)) {
