@@ -6,6 +6,16 @@ All notable changes to this plugin are documented here. The format follows
 ## [Unreleased]
 
 ### Added
+- Refused connections (vrroom-sync 0.2.2's challenge `refused`: `{minutes, total, reasons}`): parsed and checked by
+  `connection_tester::refused()`, shown by `refused_summary()` on `testconnection.php` (line, scope note, a fix per
+  reason group) and in the teachers' live room check (`preflight::check()`: a warning for signature, issuer, origin,
+  expired and times; the line in the detail otherwise). An older companion: "not reported".
+- The students' voice check: the web service `vrroomruntime_companion_voicecheck` hands out a LiveKit test token
+  (`token_service::livekit_test_token()`, a throwaway room of one) once per Moodle session and at most
+  `voicecheck::LIMIT` (3) an hour per user (`classes/local/voicecheck.php`). The transport runs the admin page's
+  `checkVoice()` once per session (the result kept in session storage) and sends the voice event with reason
+  `checkfailed` when it fails, unless the real voice room has connected. New strings `voicecheckfailed` and
+  `voicecheckfailedshort`. `$plugin->version` 2026120500 (new service).
 - `livekit-licences.txt`: each bundled package's licence file, written by `tools/build-livekit.sh`.
 
 ### Changed

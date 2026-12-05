@@ -35,4 +35,11 @@ $functions = [
         'ajax' => true,
         'capabilities' => 'mod/vrroom:view',
     ],
+    'vrroomruntime_companion_voicecheck' => [
+        'classname' => \vrroomruntime_companion\external\voicecheck::class,
+        'description' => 'Get a LiveKit test token to check whether voice reaches this browser (once per session, rate limited).',
+        'type' => 'read',
+        'ajax' => true,
+        'capabilities' => 'mod/vrroom:view',
+    ],
 ];

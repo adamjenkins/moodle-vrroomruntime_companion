@@ -36,9 +36,12 @@ admin_externalpage_setup('vrroomruntimecompaniontest');
 
 $component = config::COMPONENT;
 $results = null;
+$service = [];
 if (data_submitted()) {
     require_sesskey();
-    $results = (new connection_tester())->run();
+    $tester = new connection_tester();
+    $results = $tester->run();
+    $service = $tester->service_info();
 }
 
 echo $OUTPUT->header();
@@ -122,6 +125,21 @@ if ($results !== null) {
         $table->data[] = $row;
     }
     echo html_writer::table($table);
+
+    // Refused connections in the last hour (vrroom-sync 0.2.2), once the companion has answered the challenge.
+    if (array_key_exists('features', $service)) {
+        $refused = connection_tester::refused_summary($service['refused'] ?? null);
+        echo html_writer::start_div('mb-3', ['data-region' => 'vrroom-companion-refused']);
+        echo html_writer::tag('h3', s(get_string('refused_heading', $component)), ['class' => 'h5']);
+        echo html_writer::tag('p', s($refused['text']), ['class' => 'mb-1']);
+        if ($service['refused'] !== null) {
+            echo html_writer::tag('p', s(get_string('refused_scope', $component)), ['class' => 'small text-muted mb-1']);
+        }
+        if ($refused['fix']) {
+            echo html_writer::alist(array_map('s', $refused['fix']), ['class' => 'mb-0 ps-3'], 'ol');
+        }
+        echo html_writer::end_div();
+    }
 }
 
 // The browser checks (only with an address to connect to).

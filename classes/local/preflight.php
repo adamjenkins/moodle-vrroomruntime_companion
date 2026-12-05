@@ -97,13 +97,31 @@ final class preflight {
             ];
         }
 
+        // Refused connections in the last hour, when the companion reports them (vrroom-sync 0.2.2; an older one says
+        // nothing here, and the administrators' test page says it is not reported).
+        $refused = empty($summary['answered']) || empty($summary['refused']) ? null
+            : connection_tester::refused_summary($summary['refused'], $admin);
+        $withrefused = function (string $detail) use ($refused): string {
+            return $refused === null ? $detail : $detail . ' ' . $refused['text'];
+        };
+
         $peers = $vrroom ? access::max_peers($vrroom) : config::max_users();
+        if ($refused !== null && $refused['warn']) {
+            return [
+                'status' => self::WARNING,
+                'headline' => get_string('preflight_warn', $component, get_string('preflight_refused', $component)),
+                'detail' => get_string('preflight_refuseddetail', $component,
+                    (object)['line' => $refused['text'], 'scope' => get_string('refused_scope', $component)]),
+                'fix' => $admin ? $refused['fix'] : [get_string('preflight_fixteacher', $component)],
+                'link' => $link,
+            ];
+        }
         if ($summary['peers'] !== null && $summary['peers'] < $peers) {
             $a = (object)['server' => $summary['peers'], 'activity' => $peers];
             return [
                 'status' => self::WARNING,
                 'headline' => get_string('preflight_warn', $component, get_string('preflight_limit', $component, $a)),
-                'detail' => get_string('preflight_limitdetail', $component, $summary['peers']),
+                'detail' => $withrefused(get_string('preflight_limitdetail', $component, $summary['peers'])),
                 'fix' => $admin ? [get_string('preflight_fixlimit', $component)] : [get_string('preflight_fixteacher', $component)],
                 'link' => $link,
             ];
@@ -112,7 +130,7 @@ final class preflight {
             return [
                 'status' => self::WARNING,
                 'headline' => get_string('preflight_warn', $component, get_string('preflight_novoice', $component)),
-                'detail' => get_string('preflight_novoicedetail', $component, $peers),
+                'detail' => $withrefused(get_string('preflight_novoicedetail', $component, $peers)),
                 'fix' => $admin ? connection_tester::fix_steps($summary['voice'])
                     : [get_string('preflight_fixteacher', $component)],
                 'link' => $link,
@@ -122,7 +140,7 @@ final class preflight {
         return [
             'status' => self::OK,
             'headline' => get_string('preflight_ok', $component),
-            'detail' => get_string($detail, $component, $peers),
+            'detail' => $withrefused(get_string($detail, $component, $peers)),
             'fix' => [],
             'link' => null,
         ];
@@ -145,12 +163,13 @@ final class preflight {
      * What the probe found, from the cache when it is fresh.
      *
      * @param connection_tester|null $tester The tester, or null for a real one.
-     * @return array{kind: string, a: mixed, voice: string, peers: ?int}
+     * @return array{kind: string, a: mixed, voice: string, peers: ?int, answered: bool, refused: ?array}
      */
     public static function summary(?connection_tester $tester = null): array {
         if (!config::is_configured()) {
             // No network call needed to know this, and nothing to cache.
-            return ['kind' => 'notconfigured', 'a' => null, 'voice' => '', 'peers' => null];
+            return ['kind' => 'notconfigured', 'a' => null, 'voice' => '', 'peers' => null, 'answered' => false,
+                'refused' => null];
         }
         $cached = self::cached(self::TTL);
         if ($cached !== null) {
@@ -221,10 +240,12 @@ final class preflight {
      *
      * @param array $results From connection_tester::run().
      * @param array $service From connection_tester::service_info().
-     * @return array{kind: string, a: mixed, voice: string, peers: ?int}
+     * @return array{kind: string, a: mixed, voice: string, peers: ?int, answered: bool, refused: ?array}
      */
     public static function summarise(array $results, array $service): array {
-        $summary = ['kind' => '', 'a' => null, 'voice' => '', 'peers' => $service['peers'] ?? null];
+        // Refused connections only when the challenge was answered (service has its features): null = not reported.
+        $summary = ['kind' => '', 'a' => null, 'voice' => '', 'peers' => $service['peers'] ?? null,
+            'answered' => array_key_exists('features', $service), 'refused' => $service['refused'] ?? null];
         foreach ($results as $result) {
             if ($result['status'] !== connection_tester::STATUS_FAIL) {
                 continue;

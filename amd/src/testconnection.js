@@ -111,9 +111,10 @@ const disconnect = (room) => {
  *
  * @param {string} url The LiveKit address.
  * @param {string} token The test token.
+ * @param {Function} [RoomClass] The LiveKit Room class (the transport passes its own).
  * @returns {Promise<string>} 'ok', 'mixed', 'timeout' or 'failed'.
  */
-const checkVoice = (url, token) => {
+export const checkVoice = (url, token, RoomClass = Room) => {
     if (!allowedFromPage(url)) {
         return Promise.resolve('mixed');
     }
@@ -124,7 +125,7 @@ const checkVoice = (url, token) => {
     });
     const joined = Promise.resolve()
         .then(() => {
-            room = new Room({adaptiveStream: false, dynacast: false});
+            room = new RoomClass({adaptiveStream: false, dynacast: false});
             return room.connect(url, token, {autoSubscribe: false});
         })
         .then(() => 'ok')

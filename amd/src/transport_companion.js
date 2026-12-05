@@ -52,6 +52,7 @@ import {Transport} from 'vrroomruntime_builtin/live/transport';
 import {encode, decode} from 'vrroomruntime_builtin/live/codec';
 import * as Proto from 'vrroomruntime_companion/syncprotocol';
 import {Room, RoomEvent, Track} from 'vrroomruntime_companion/livekit-lazy';
+import {checkVoice} from 'vrroomruntime_companion/testconnection';
 
 /** Web service that runs the access checks and returns the tokens. */
 const JOIN_METHOD = 'vrroomruntime_companion_join';
@@ -134,6 +135,7 @@ const MESSAGE_KEYS = Object.freeze({
 /** Messages of the voice event, by reason: the panel's detail. */
 const VOICE_MESSAGE_KEYS = Object.freeze({
     unreachable: 'voiceunreachable',
+    checkfailed: 'voicecheckfailed',
 });
 
 /**
@@ -142,7 +144,37 @@ const VOICE_MESSAGE_KEYS = Object.freeze({
  */
 const VOICE_SHORT_KEYS = Object.freeze({
     unreachable: 'voiceunreachableshort',
+    checkfailed: 'voicecheckfailedshort',
 });
+
+/** Web service of the students' voice check (a LiveKit test token, once per Moodle session). */
+const VOICECHECK_METHOD = 'vrroomruntime_companion_voicecheck';
+
+/** Where a browser keeps its voice check result for the Moodle session (with the session key appended). */
+const VOICECHECK_KEY = 'vrroomruntime_companion/voicecheck/';
+
+/**
+ * The default voice check service call.
+ *
+ * @param {number} cmid The activity.
+ * @returns {Promise<Object>} {status, url, token}
+ */
+const defaultVoiceCheck = (cmid) => Promise.resolve(
+    Ajax.call([{methodname: VOICECHECK_METHOD, args: {cmid: cmid}}], true, true, false, REQUEST_TIMEOUT)[0]
+);
+
+/**
+ * The browser's session storage, or null when it has none or refuses it.
+ *
+ * @returns {Storage|null}
+ */
+const sessionStore = () => {
+    try {
+        return typeof window !== 'undefined' && window.sessionStorage ? window.sessionStorage : null;
+    } catch (error) {
+        return null;
+    }
+};
 
 /**
  * Messages of a socket that could not connect, after the browser asked the companion's health
@@ -367,6 +399,12 @@ class CompanionTransport extends Transport {
             || (typeof window !== 'undefined' && window.WebSocket ? window.WebSocket : null);
         this.RoomClass = options.Room || Room;
         this.call = typeof options.call === 'function' ? options.call : defaultCall;
+        this.voicecheck = typeof options.voicecheck === 'function' ? options.voicecheck : defaultVoiceCheck;
+        this.store = options.store !== undefined ? options.store : sessionStore();
+        this.sesskey = options.sesskey !== undefined ? String(options.sesskey)
+            : (typeof M !== 'undefined' && M.cfg && M.cfg.sesskey ? String(M.cfg.sesskey) : '');
+        /** The voice check of this page, once started. */
+        this.voicechecking = null;
         if (typeof options.fetch === 'function') {
             this.fetch = options.fetch;
         } else {
@@ -513,7 +551,7 @@ class CompanionTransport extends Transport {
      * could not connect or was lost (the transport keeps retrying, at most once per 30 s).
      *
      * @param {boolean} available
-     * @param {string} reason '' or 'unreachable'.
+     * @param {string} reason '', 'unreachable', or 'checkfailed' (the voice check of the session failed).
      */
     setVoice(available, reason) {
         if (this.voiceok === available) {
@@ -686,6 +724,7 @@ class CompanionTransport extends Transport {
             this.afterWelcome();
             this.setState('joined', '');
             this.startVoice(this.result.voice);
+            this.checkVoiceOnce();
             return this.joinInfo();
         }).catch((error) => this.failJoin(error));
         return this.joining;
@@ -1422,6 +1461,54 @@ class CompanionTransport extends Transport {
                 this.scheduleVoiceRetry();
             }
         });
+    }
+
+    /**
+     * The students' voice check, once per Moodle session: can this browser reach the voice server at all? Moodle hands
+     * out a test token for a throwaway room of one (vrroomruntime_companion_voicecheck, rate limited), and the browser
+     * joins it as the administrators' test page does. When it cannot, the room says plainly that voice will not reach
+     * this person here, unless the real voice room has connected meanwhile. The result is kept in session storage, so
+     * other rooms in the same session ask no more.
+     *
+     * @returns {Promise<string|null>} 'ok', 'mixed', 'timeout', 'failed', or null when there was nothing to check.
+     */
+    checkVoiceOnce() {
+        const voice = this.result && this.result.voice;
+        if (this.voicechecking || !voice || !voice.available) {
+            return this.voicechecking || Promise.resolve(null);
+        }
+        const key = VOICECHECK_KEY + this.sesskey;
+        let stored = null;
+        try {
+            stored = this.store ? this.store.getItem(key) : null;
+        } catch (error) {
+            stored = null;
+        }
+        const checked = stored ? Promise.resolve(stored) : Promise.resolve()
+            .then(() => this.voicecheck(Number(this.config.cmid) || 0))
+            .then((answer) => (answer && answer.status === 'ok' && answer.url && answer.token
+                ? checkVoice(answer.url, answer.token, this.RoomClass) : null))
+            .then((result) => {
+                if (result && this.store) {
+                    try {
+                        this.store.setItem(key, result);
+                    } catch (error) {
+                        // Storage full or refused: the next room checks again (the server still limits it).
+                    }
+                }
+                return result;
+            });
+        this.voicechecking = checked.then((result) => {
+            Log.debug(LOGPREFIX + 'voice check: ' + result);
+            if (result && result !== 'ok' && this.isActive() && !this.voiceconnected) {
+                this.setVoice(false, 'checkfailed');
+            }
+            return result;
+        }).catch((error) => {
+            Log.debug(error);
+            return null;
+        });
+        return this.voicechecking;
     }
 
     /**

@@ -4,6 +4,14 @@
 
 - **Moodle 5.3 only.** Moodle 5.2 is no longer supported: the plugin now requires Moodle 5.3.0.
 - **Two unused texts removed** from the English language file.
+- **Refused connections.** The connection test page, and the live room check teachers see before a session, now say
+  how many people the companion service turned away in the last hour and why, for example "Refused in the last hour:
+  12 (wrong secret 10, site not allowed 2)", with what to do about each reason. The teachers' check warns when a reason
+  points to a setting. A companion older than 0.2.2 does not report this, and the page says so.
+- **Students learn when voice cannot reach them.** When a student joins a live room with voice, their browser checks
+  once per login that it can reach the voice server. If it cannot (a school network that blocks it, for example), the
+  room says plainly that voice will not reach them there. Moodle hands out at most 3 of these checks an hour to a
+  person.
 - **Licence texts of the bundled voice library.** The LiveKit client and the packages bundled with it now ship with
   their licence texts, in `livekit-licences.txt`.
 

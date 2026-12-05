@@ -203,6 +203,38 @@ final class preflight_test extends \advanced_testcase {
     }
 
     /**
+     * Refused connections: reasons that point to a setting make a warning with their fixes; others only add the line;
+     * a companion that does not report them adds nothing.
+     */
+    public function test_refused(): void {
+        $this->setAdminUser();
+        $context = \context_system::instance();
+        $refused = ['minutes' => 60, 'total' => 12, 'reasons' => ['signature' => 10, 'issuer' => 2]];
+        $check = preflight::check(null, $context, $this->tester($this->companion(['refused' => $refused])));
+        $this->assertSame(preflight::WARNING, $check['status']);
+        $this->assertSame(get_string('preflight_warn', self::COMPONENT, get_string('preflight_refused', self::COMPONENT)),
+            $check['headline']);
+        $this->assertStringStartsWith('Refused in the last hour: 12 (wrong secret 10, site not allowed 2).', $check['detail']);
+        $this->assertSame([get_string('refusedfix_signature', self::COMPONENT),
+            get_string('refusedfix_issuer', self::COMPONENT, config::issuer())], $check['fix']);
+
+        \cache::make_from_params(\cache_store::MODE_APPLICATION, self::COMPONENT, 'preflight')->purge();
+        $refused = ['minutes' => 60, 'total' => 3, 'reasons' => ['full' => 3]];
+        $check = preflight::check(null, $context, $this->tester($this->companion(['refused' => $refused])));
+        $this->assertSame(preflight::OK, $check['status']);
+        $this->assertSame(get_string('preflight_oknovoice', self::COMPONENT, 50) . ' Refused in the last hour: 3 (room full 3).',
+            $check['detail']);
+
+        // A teacher gets the warning with the teacher's advice, not the settings.
+        \cache::make_from_params(\cache_store::MODE_APPLICATION, self::COMPONENT, 'preflight')->purge();
+        $this->setUser($this->getDataGenerator()->create_user());
+        $refused = ['minutes' => 60, 'total' => 1, 'reasons' => ['origin' => 1]];
+        $check = preflight::check(null, $context, $this->tester($this->companion(['refused' => $refused])));
+        $this->assertSame(preflight::WARNING, $check['status']);
+        $this->assertSame([get_string('preflight_fixteacher', self::COMPONENT)], $check['fix']);
+    }
+
+    /**
      * A tester whose HTTP client answers from $handler.
      *
      * @param callable $handler fn(string $method, string $url, array $headers): array

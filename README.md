@@ -75,6 +75,18 @@ companion on every load. These requests go only to the addresses in the site set
 Moodle's list of blocked hosts, because the companion often runs on the same host or network, and
 they never follow redirects.
 
+**Refused connections.** A companion of the vrroom-companion stack 0.2.2 or later also says how
+many connections it turned away in the last hour and why ("Refused in the last hour: 12 (wrong
+secret 10, site not allowed 2)"). The test page shows that with what to do for each reason; the
+teachers' check warns when a reason points to a setting (wrong secret, site or page address not
+allowed, clocks). The counts are the companion's, so they include other sites that use it. An
+older companion does not report them, and the test page says so.
+
+**Voice for students.** When a student joins a live room with voice, their browser checks once per
+login that it can reach the LiveKit server, as **Check from this browser** does: Moodle hands it a
+token for a throwaway room of one (no microphone, nothing received). If the check fails, the room
+says that voice will not reach them there. Moodle gives a person at most 3 such tokens an hour.
+
 ## How it works
 
 - A teacher chooses the run mode **Companion service** for an activity and turns on **Live mode**

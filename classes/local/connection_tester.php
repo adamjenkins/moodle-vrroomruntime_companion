@@ -66,6 +66,23 @@ final class connection_tester {
     /** @var string Pattern of a feature name the companion announces. */
     private const FEATURE_PATTERN = '/^[a-z][a-z0-9]{0,31}$/';
 
+    /** @var string[] Reasons a companion gives for a refused connection (vrroom-sync diagnostics.js), in display order. */
+    public const REFUSAL_REASONS = ['signature', 'issuer', 'origin', 'expired', 'times', 'full', 'busy', 'malformed',
+        'protocol', 'shape', 'purpose', 'claims', 'subprotocol', 'other'];
+
+    /** @var string[] Reasons that point to a setting of this site or of the companion: the teachers' check warns. */
+    public const REFUSAL_WARN = ['signature', 'issuer', 'origin', 'expired', 'times'];
+
+    /** @var array<string, string> Fix step (refusedfix_<group>) by reason; the rest are 'foreign'. */
+    private const REFUSAL_FIX = ['signature' => 'signature', 'issuer' => 'issuer', 'origin' => 'origin', 'expired' => 'clock',
+        'times' => 'clock', 'full' => 'full', 'busy' => 'busy', 'malformed' => 'codec', 'protocol' => 'codec'];
+
+    /** @var int Longest counting window taken, in minutes (a day). */
+    private const REFUSED_MAX_MINUTES = 1440;
+
+    /** @var int Largest count taken. */
+    private const REFUSED_MAX_COUNT = 1000000000;
+
     /** @var http_client The HTTP client. */
     private http_client $client;
 
@@ -240,7 +257,7 @@ final class connection_tester {
      *
      * @param array $data The decoded answer.
      * @param string[] $features Its cleaned feature names.
-     * @return array{features: string[], origin?: string, peers?: int, livekit?: string}
+     * @return array{features: string[], origin?: string, peers?: int, livekit?: string, refused: ?array}
      */
     private static function clean_service(array $data, array $features): array {
         $service = ['features' => $features];
@@ -255,7 +272,90 @@ final class connection_tester {
         if (in_array($livekit, ['off', 'incomplete', 'unknown', 'ok', 'unauthorised', 'unreachable'], true)) {
             $service['livekit'] = $livekit;
         }
+        // Refused connections (vrroom-sync 0.2.2): null when the answer has none, or none that is well formed.
+        $service['refused'] = array_key_exists('refused', $data) ? self::refused($data['refused']) : null;
         return $service;
+    }
+
+    /**
+     * The refused connections a companion reports (vrroom-sync 0.2.2, the challenge answer's refused), cleaned.
+     *
+     * The shape is {minutes: 60, total, reasons: {name: count}} (counts above zero only; total their sum); {window: 3600}
+     * in seconds is taken too. A reason name this plugin does not know is counted as 'other'.
+     *
+     * @param mixed $value The answer's refused value.
+     * @return array{minutes: int, total: int, reasons: array<string, int>}|null Null when it is not well formed.
+     */
+    public static function refused($value): ?array {
+        if (!is_array($value) || !is_int($value['total'] ?? null) || !is_array($value['reasons'] ?? null)) {
+            return null;
+        }
+        if (array_key_exists('minutes', $value)) {
+            $minutes = $value['minutes'];
+        } else if (is_int($value['window'] ?? null) && $value['window'] % 60 === 0) {
+            $minutes = intdiv($value['window'], 60);
+        } else {
+            return null;
+        }
+        if (!is_int($minutes) || $minutes < 1 || $minutes > self::REFUSED_MAX_MINUTES) {
+            return null;
+        }
+        $total = $value['total'];
+        if ($total < 0 || $total > self::REFUSED_MAX_COUNT || count($value['reasons']) > 32) {
+            return null;
+        }
+        $reasons = [];
+        $sum = 0;
+        foreach ($value['reasons'] as $name => $count) {
+            if (!is_string($name) || !is_int($count) || $count < 0 || $count > self::REFUSED_MAX_COUNT) {
+                return null;
+            }
+            $sum += $count;
+            if ($count === 0) {
+                continue;
+            }
+            $key = in_array($name, self::REFUSAL_REASONS, true) ? $name : 'other';
+            $reasons[$key] = ($reasons[$key] ?? 0) + $count;
+        }
+        if ($sum !== $total) {
+            return null;
+        }
+        // Most first; equal counts in the order of REFUSAL_REASONS.
+        uksort($reasons, fn($a, $b) => [$reasons[$b], array_search($a, self::REFUSAL_REASONS, true)]
+            <=> [$reasons[$a], array_search($b, self::REFUSAL_REASONS, true)]);
+        return ['minutes' => $minutes, 'total' => $total, 'reasons' => $reasons];
+    }
+
+    /**
+     * What to say about refused connections: one line, and for an administrator what to do for each reason seen.
+     *
+     * @param array|null $refused From refused(), null when the companion did not report them.
+     * @param bool $admin Whether the reader can change the settings (fix steps are for administrators only).
+     * @return array{text: string, fix: string[], warn: bool} warn: a reason that points to a setting was seen.
+     */
+    public static function refused_summary(?array $refused, bool $admin = true): array {
+        $component = config::COMPONENT;
+        if ($refused === null) {
+            return ['text' => get_string('refused_notreported', $component), 'fix' => [], 'warn' => false];
+        }
+        if ($refused['total'] === 0) {
+            return ['text' => get_string('refused_none', $component), 'fix' => [], 'warn' => false];
+        }
+        $parts = [];
+        $fix = [];
+        foreach ($refused['reasons'] as $name => $count) {
+            $parts[] = get_string('refusedreason_' . $name, $component) . ' ' . $count;
+            $group = self::REFUSAL_FIX[$name] ?? 'foreign';
+            if (!isset($fix[$group])) {
+                $site = in_array($group, ['issuer', 'origin'], true)
+                    ? ($group === 'origin' ? self::origin(config::issuer()) : config::issuer()) : null;
+                $fix[$group] = get_string('refusedfix_' . $group, $component, $site);
+            }
+        }
+        $a = (object)['total' => $refused['total'], 'reasons' => implode(', ', $parts), 'minutes' => $refused['minutes']];
+        $text = get_string($refused['minutes'] === 60 ? 'refused_line' : 'refused_lineminutes', $component, $a);
+        $warn = (bool)array_intersect(array_keys($refused['reasons']), self::REFUSAL_WARN);
+        return ['text' => $text, 'fix' => $admin ? array_values($fix) : [], 'warn' => $warn];
     }
 
     /**

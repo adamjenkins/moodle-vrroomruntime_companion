@@ -236,7 +236,7 @@ final class connection_tester_test extends \advanced_testcase {
         ])));
         $this->assert_result($results, 'challenge', 'ok', get_string('testdetail_features', $component, 'hands1'));
         $this->assertSame(
-            ['features' => ['hands1'], 'origin' => 'allowed', 'peers' => 30, 'livekit' => 'unreachable'],
+            ['features' => ['hands1'], 'origin' => 'allowed', 'peers' => 30, 'livekit' => 'unreachable', 'refused' => null],
             $this->tester->service_info()
         );
         $this->assertSame(['', '', ''], array_column(array_slice($results, 0, 3), 'kind'));
@@ -247,7 +247,7 @@ final class connection_tester_test extends \advanced_testcase {
             'limits' => ['peers' => '30'],
             'status' => ['livekit' => '<b>'],
         ])));
-        $this->assertSame(['features' => []], $this->tester->service_info());
+        $this->assertSame(['features' => [], 'refused' => null], $this->tester->service_info());
 
         $results = $this->run_tester($this->companion(fn(array $claims) => $this->answer($claims, ['origin' => 'refused'])));
         $origin = connection_tester::origin(config::issuer());
@@ -258,6 +258,84 @@ final class connection_tester_test extends \advanced_testcase {
 
         $this->assertSame('https://example.org:8443', connection_tester::origin('https://example.org:8443/moodle'));
         $this->assertSame('http://example.org', connection_tester::origin('http://example.org'));
+    }
+
+    /**
+     * The refused connections of a challenge answer (vrroom-sync 0.2.2) are kept, cleaned.
+     */
+    public function test_challenge_refused_kept(): void {
+        $refused = ['minutes' => 60, 'total' => 12, 'reasons' => ['issuer' => 2, 'signature' => 10]];
+        $this->run_tester($this->companion(fn(array $claims) => $this->answer($claims, ['refused' => $refused])));
+        $this->assertSame(
+            ['minutes' => 60, 'total' => 12, 'reasons' => ['signature' => 10, 'issuer' => 2]],
+            $this->tester->service_info()['refused']
+        );
+        // A malformed value is dropped: the page then says it is not reported.
+        $this->run_tester($this->companion(fn(array $claims) => $this->answer($claims, ['refused' => 'many'])));
+        $this->assertNull($this->tester->service_info()['refused']);
+    }
+
+    /**
+     * Parsing: the agreed shape, the window in seconds, unknown names as other, and anything malformed refused.
+     */
+    public function test_refused_parse(): void {
+        $this->assertSame(['minutes' => 60, 'total' => 0, 'reasons' => []],
+            connection_tester::refused(['minutes' => 60, 'total' => 0, 'reasons' => []]));
+        $this->assertSame(['minutes' => 60, 'total' => 5, 'reasons' => ['full' => 3, 'origin' => 2]],
+            connection_tester::refused(['window' => 3600, 'total' => 5, 'reasons' => ['origin' => 2, 'full' => 3]]));
+        // Unknown names count as other; zero counts are left out; equal counts follow the display order.
+        $this->assertSame(['minutes' => 60, 'total' => 4, 'reasons' => ['other' => 2, 'signature' => 1, 'busy' => 1]],
+            connection_tester::refused(['minutes' => 60, 'total' => 4,
+                'reasons' => ['busy' => 1, 'newthing' => 1, 'other' => 1, 'signature' => 1, 'full' => 0]]));
+        $bad = [
+            null, 'x', [], ['minutes' => 60, 'total' => 1],
+            ['minutes' => 60, 'total' => 2, 'reasons' => ['full' => 1]],
+            ['minutes' => 60, 'total' => -1, 'reasons' => []],
+            ['minutes' => 0, 'total' => 0, 'reasons' => []],
+            ['minutes' => 1441, 'total' => 0, 'reasons' => []],
+            ['minutes' => '60', 'total' => 0, 'reasons' => []],
+            ['window' => 3601, 'total' => 0, 'reasons' => []],
+            ['total' => 0, 'reasons' => []],
+            ['minutes' => 60, 'total' => 1, 'reasons' => ['full' => '1']],
+            ['minutes' => 60, 'total' => 1, 'reasons' => [1]],
+            ['minutes' => 60, 'total' => -1, 'reasons' => ['full' => -1]],
+        ];
+        foreach ($bad as $i => $value) {
+            $this->assertNull(connection_tester::refused($value), 'case ' . $i);
+        }
+    }
+
+    /**
+     * Display: one line with the reasons in plain words, a fix per reason group for administrators, and a warning for
+     * reasons that point to a setting.
+     */
+    public function test_refused_summary(): void {
+        $component = 'vrroomruntime_companion';
+        $summary = connection_tester::refused_summary(connection_tester::refused(['minutes' => 60, 'total' => 12,
+            'reasons' => ['signature' => 10, 'issuer' => 2]]));
+        $this->assertSame('Refused in the last hour: 12 (wrong secret 10, site not allowed 2).', $summary['text']);
+        $this->assertSame([get_string('refusedfix_signature', $component),
+            get_string('refusedfix_issuer', $component, config::issuer())], $summary['fix']);
+        $this->assertTrue($summary['warn']);
+
+        $summary = connection_tester::refused_summary(connection_tester::refused(['minutes' => 60, 'total' => 5,
+            'reasons' => ['full' => 3, 'expired' => 1, 'times' => 1]]), false);
+        $this->assertSame('Refused in the last hour: 5 (room full 3, token expired 1, clocks differ 1).', $summary['text']);
+        $this->assertSame([], $summary['fix']);
+        $this->assertTrue($summary['warn']);
+
+        $summary = connection_tester::refused_summary(connection_tester::refused(['minutes' => 60, 'total' => 3,
+            'reasons' => ['full' => 2, 'shape' => 1]]));
+        $this->assertSame([get_string('refusedfix_full', $component), get_string('refusedfix_foreign', $component)],
+            $summary['fix']);
+        $this->assertFalse($summary['warn']);
+
+        $this->assertSame(['text' => 'Refused in the last hour: none.', 'fix' => [], 'warn' => false],
+            connection_tester::refused_summary(['minutes' => 60, 'total' => 0, 'reasons' => []]));
+        $this->assertSame(['text' => get_string('refused_notreported', $component), 'fix' => [], 'warn' => false],
+            connection_tester::refused_summary(null));
+        $this->assertSame('Refused in the last 30 minutes: 1 (other 1).', connection_tester::refused_summary(
+            connection_tester::refused(['minutes' => 30, 'total' => 1, 'reasons' => ['other' => 1]]))['text']);
     }
 
     /**
@@ -490,7 +568,7 @@ final class connection_tester_test extends \advanced_testcase {
      * A challenge answer as vrroom-sync makes it, with optional changes.
      *
      * @param array $claims The verified test token's claims.
-     * @param array $change Overrides: secret, nonce, ts, iss; added: features, origin, limits, status.
+     * @param array $change Overrides: secret, nonce, ts, iss; added: features, origin, limits, status, refused.
      * @return array The response.
      */
     private function answer(array $claims, array $change = []): array {
@@ -500,7 +578,7 @@ final class connection_tester_test extends \advanced_testcase {
         $mac = hash_hmac('sha256', "vrroom-sync/challenge/1\n{$nonce}\n{$iss}\n{$ts}", $change['secret'] ?? self::SECRET);
         $answer = ['service' => 'vrroom-sync', 'protocol' => 1, 'version' => '0.1.0', 'nonce' => $nonce, 'ts' => $ts,
             'livekitadmin' => false, 'mac' => $mac];
-        foreach (['features', 'origin', 'limits', 'status'] as $key) {
+        foreach (['features', 'origin', 'limits', 'status', 'refused'] as $key) {
             if (array_key_exists($key, $change)) {
                 $answer[$key] = $change[$key];
             }
