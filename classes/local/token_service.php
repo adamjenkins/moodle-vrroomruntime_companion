@@ -103,9 +103,9 @@ final class token_service {
      * @param bool $moderate The person may moderate (mod/vrroom:moderate): signed as the claim moderate, which the
      *     companion passes on to the others and requires of a teacher action (bring, mute, remove, follow). Left out
      *     when false.
-     * @param array{teachermute: bool, onetoone: bool}|null $settings The activity's person-menu settings: signed as the
-     *     claim teachermute: true when moderators may mute moderators, and onetoone: false when one-to-one talks
-     *     are off; each left out at its default (off, on). Null: the defaults.
+     * @param array|null $settings The activity's person-menu settings, ['teachermute' => bool, 'onetoone' => bool]
+     *     (peers::settings()): signed as the claim teachermute: true when moderators may mute moderators, and onetoone:
+     *     false when one-to-one talks are off; each left out at its default (off, on). Null: the defaults.
      * @return array{token: string, expires: int}
      */
     public static function sync_token(
