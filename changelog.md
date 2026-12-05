@@ -3,7 +3,11 @@
 All notable changes to this plugin are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
-## [Unreleased]
+## [0.2.3] - 2026-12-06
+
+Requires Moodle 5.3, VR room 0.2.6 (`mod_vrroom` 2026120502) or later and `vrroomruntime_builtin` 2026120500 (composer:
+`adamjenkins/moodle-mod_vrroom` ^0.2.6). Companion server: vrroom-companion 0.2.2 (`welcome.features` fly1, poke1,
+follow1, message1, moderate1, onetoone1, group1). `$plugin->version` 2026120600, `$plugin->release` 0.2.3. Known gaps: real voice audio, headsets and Firefox untested.
 
 ### Added
 - Refused connections (vrroom-sync 0.2.2's challenge `refused`: `{minutes, total, reasons}`): parsed and checked by

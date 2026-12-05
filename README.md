@@ -13,9 +13,10 @@ service stores nothing and grades nothing.
 
 ## Requirements
 
-- Moodle 5.3 (`$plugin->requires` 5.3.0, `$plugin->supported = [503, 503]`). Moodle 5.2 is not supported since the release after 0.2.2.
+- Moodle 5.3 (`$plugin->requires` 5.3.0, `$plugin->supported = [503, 503]`). Moodle 5.2 is not supported since 0.2.3.
 - `mod_vrroom` version 2026120502 or later, with its built-in run mode `vrroomruntime_builtin` 2026120500 or later.
-- The **vrroom-companion** stack (separate repository), 0.2.1 or later for every live room check: the
+- The **vrroom-companion** stack (separate repository), 0.2.2 or later: 0.2.3's person menu needs its room
+  service's features fly1, poke1, follow1, message1, moderate1, onetoone1 and group1; 0.2.1 or later for every live room check: the
   `vrroom-sync` room service and, for voice, a LiveKit server. An older stack works, but the live room
   check then cannot tell whether it accepts this site's address or how many people it allows per room. Its README explains the installation with rootless Podman (Quadlet units or
   `podman compose`) or Docker, and the reverse proxy for TLS.
