@@ -25,7 +25,7 @@ use vrroomruntime_builtin\local\live\access as builtin_access;
 use vrroomruntime_companion\local\peers as people;
 
 /**
- * The person menu's details of people in a companion live room, for the caller.
+ * The details of people in a companion live room, for the caller: how they look, and the person menu's.
  *
  * The companion service relays one roster to everyone and knows only pseudonymous peer ids, so what depends on the
  * viewer (whom they blocked, whom they can message and where) comes from Moodle to the viewer's own browser.
@@ -79,6 +79,13 @@ class peers extends external_api {
         return new external_multiple_structure(new external_single_structure([
             'peerid' => new external_value(PARAM_ALPHANUM, 'Peer id'),
             'moderate' => new external_value(PARAM_BOOL, 'Whether the person may moderate the room (mod/vrroom:moderate)'),
+            // The look is JSON made on the server by room_manager::appearances() (the browser parses it), as in
+            // vrroomruntime_builtin_live_join: PARAM_RAW for the two JSON strings.
+            'appearance' => new external_value(PARAM_RAW, 'JSON of the avatar appearance document (vrroom-avatar/1), '
+                . 'empty for today\'s look'),
+            'picture' => new external_value(PARAM_URL, 'Profile picture URL for the avatar badge, empty for none'),
+            'assets' => new external_value(PARAM_RAW, 'JSON object of the costume model URLs by name (outfit, hat), '
+                . 'empty for none'),
             'blocked' => new external_value(PARAM_BOOL, 'Whether the caller blocked this person in Moodle messaging'),
             'canmessage' => new external_value(PARAM_BOOL, 'Whether the person accepts the caller\'s messages'),
             'messageurl' => new external_value(PARAM_URL, 'The person\'s conversation in Moodle messaging, empty when the '

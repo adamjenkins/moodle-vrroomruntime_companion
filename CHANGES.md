@@ -19,6 +19,9 @@
   room." One-to-one talks and group talks at a teacher's talk orb are enforced by the voice server: nobody outside can listen in. The connection test says
   whether a teacher's mute is enforced by the voice server (it needs the companion's LiveKit admin settings).
   Needs VR room 2026120502 and the vrroom-companion stack with the person menu.
+- **Dressed avatars in companion rooms.** People in a companion live room now see each other's avatars as each person
+  dressed them in VR avatar, with their profile picture where shown, as in rooms without the companion. Before, every
+  avatar there was a plain mannequin.
 - **Licence texts of the bundled voice library.** The LiveKit client and the packages bundled with it now ship with
   their licence texts, in `livekit-licences.txt`.
 

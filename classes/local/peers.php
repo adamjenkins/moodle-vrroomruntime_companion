@@ -19,7 +19,7 @@ namespace vrroomruntime_companion\local;
 use vrroomruntime_builtin\local\live\room_manager;
 
 /**
- * The people behind a companion room's peer ids, for the person menu and reports.
+ * The people behind a companion room's peer ids, for the person menu, their avatars' looks and reports.
  *
  * Peer ids are pseudonyms (config::peer_id(): a keyed hash of the user and the activity), so the companion service never
  * learns who is who. Moodle works them out again for the people who may view the activity, once per request.
@@ -103,14 +103,28 @@ final class peers {
      * @param \context_module $context Its context.
      * @param int $viewerid The viewer.
      * @param string[] $peerids The people.
-     * @return array[] [{peerid, moderate, blocked, canmessage, messageurl}], for the peer ids Moodle knows.
+     * @return array[] [{peerid, moderate, appearance, picture, assets, blocked, canmessage, messageurl}], for the peer
+     *     ids Moodle knows.
      */
     public static function details(\stdClass $vrroom, \context_module $context, int $viewerid, array $peerids): array {
         $users = self::users_of_peers($vrroom, $peerids);
         $messaging = room_manager::messaging($viewerid, array_values($users));
+        // How they look, from the avatar_appearance listeners (local_vravatar), as on the mesh's roster.
+        $rows = [];
+        foreach ($users as $peerid => $userid) {
+            $rows[] = (object)['peerid' => $peerid, 'userid' => $userid];
+        }
+        $looks = room_manager::appearances($rows, $context);
         $details = [];
         foreach ($users as $peerid => $userid) {
-            $details[] = ['peerid' => $peerid, 'moderate' => self::may_moderate($context, $userid)] + $messaging[$userid];
+            $look = $looks[$peerid] ?? [];
+            $details[] = [
+                'peerid' => $peerid,
+                'moderate' => self::may_moderate($context, $userid),
+                'appearance' => $look['appearance'] ?? '',
+                'picture' => $look['picture'] ?? '',
+                'assets' => $look['assets'] ?? '',
+            ] + $messaging[$userid];
         }
         return $details;
     }

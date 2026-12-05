@@ -43,7 +43,7 @@ final class provider_test extends \core_privacy\tests\provider_testcase {
         $expected = [
             'vrroomcompanion' => ['peerid', 'fullname', 'ipaddress', 'pose', 'actions', 'role'],
             'livekit' => ['peerid', 'fullname', 'ipaddress', 'voice'],
-            'livepeers' => ['fullname', 'pose', 'voice', 'actions', 'role'],
+            'livepeers' => ['fullname', 'pose', 'voice', 'actions', 'role', 'look'],
         ];
         foreach ($items as $item) {
             $this->assertInstanceOf(external_location::class, $item);

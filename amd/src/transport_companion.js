@@ -326,13 +326,36 @@ const closeFailure = (code, aborted) => {
 const isNetworkError = (error) => !error || error.errorcode === 'network';
 
 /**
+ * How a person's avatar looks, as on the mesh's roster (mod_vrroom's live/mesh.js LOOK_FIELDS), all strings ('' for
+ * today's look): appearance (vrroom-avatar/1 JSON), picture (profile picture URL), assets (JSON of costume URLs).
+ * The companion service knows none of it: Moodle's vrroomruntime_companion_peers gives it to each browser.
+ */
+const LOOK_FIELDS = Object.freeze(['appearance', 'picture', 'assets']);
+
+/** What Moodle says about a person for the person menu, per viewer (as the mesh's PERSON_FLAGS). */
+const PERSON_FLAGS = Object.freeze(['moderate', 'blocked', 'canmessage']);
+
+/** Milliseconds to gather people who join together into one call for their looks. */
+const LOOKS_DELAY = 200;
+
+/**
  * Copy a peer for listeners.
  *
  * @param {Object} peer
  * @returns {Object}
  */
-const copyPeer = (peer) => ({peerid: peer.peerid, name: peer.name, kind: peer.kind, connected: peer.connected,
-    present: peer.present === true});
+const copyPeer = (peer) => {
+    const copy = {peerid: peer.peerid, name: peer.name, kind: peer.kind, connected: peer.connected,
+        present: peer.present === true};
+    LOOK_FIELDS.forEach((field) => {
+        copy[field] = typeof peer[field] === 'string' ? peer[field] : '';
+    });
+    PERSON_FLAGS.forEach((field) => {
+        copy[field] = peer[field] === true;
+    });
+    copy.messageurl = typeof peer.messageurl === 'string' ? peer.messageurl : '';
+    return copy;
+};
 
 /**
  * The default join service call.
@@ -1159,6 +1182,7 @@ class CompanionTransport extends Transport {
                 present: entry.present === true};
             this.peers.set(entry.p, added);
             this.emit('peerjoined', {peer: copyPeer(added)});
+            this.queueLooks([entry.p]);
             if (this.remote.has(entry.p)) {
                 this.emitTrack(entry.p);
             }
@@ -1278,6 +1302,8 @@ class CompanionTransport extends Transport {
             if (this.welcomed) {
                 this.sendFrame(Proto.auth(result.token));
             }
+            // Looks can change while people are in the room (the mesh asks again on every poll).
+            this.queueLooks(Array.from(this.peers.keys()));
             this.scheduleRefresh(Proto.refreshDelay(result.refreshafter));
             return;
         }, (error) => {
@@ -1611,6 +1637,9 @@ class CompanionTransport extends Transport {
             lists.forEach((list) => (Array.isArray(list) ? list : []).forEach((entry) => {
                 if (entry && ids.includes(entry.peerid)) {
                     details[entry.peerid] = {
+                        appearance: typeof entry.appearance === 'string' ? entry.appearance : '',
+                        picture: typeof entry.picture === 'string' ? entry.picture : '',
+                        assets: typeof entry.assets === 'string' ? entry.assets : '',
                         moderate: !!entry.moderate,
                         blocked: !!entry.blocked,
                         canmessage: !!entry.canmessage,
@@ -1619,6 +1648,52 @@ class CompanionTransport extends Transport {
                 }
             }));
             return details;
+        });
+    }
+
+    /**
+     * Ask Moodle how people look (and the person menu's flags), gathering those who join together into one call, and
+     * put it on their roster entries: the avatar layer dresses them from the peer's appearance, picture and assets,
+     * as on the mesh. Without this every avatar in a companion room was a plain mannequin.
+     *
+     * @param {string[]} peerids
+     */
+    queueLooks(peerids) {
+        this.lookqueue = this.lookqueue || new Set();
+        peerids.forEach((id) => this.lookqueue.add(id));
+        if (this.looktimer || !this.lookqueue.size) {
+            return;
+        }
+        this.looktimer = setTimeout(() => {
+            this.looktimer = null;
+            const ids = Array.from(this.lookqueue).filter((id) => this.peers.has(id));
+            this.lookqueue.clear();
+            this.getPeerDetails(ids).then((details) => this.applyLooks(details)).catch((error) => Log.debug(error));
+        }, LOOKS_DELAY);
+    }
+
+    /**
+     * Put looks and flags from getPeerDetails() on the roster, telling listeners of each change.
+     *
+     * @param {Object<string, Object>} details Peer id → details.
+     */
+    applyLooks(details) {
+        if (this.disposed) {
+            return;
+        }
+        Object.keys(details).forEach((peerid) => {
+            const peer = this.peers.get(peerid);
+            if (!peer) {
+                return;
+            }
+            const fields = LOOK_FIELDS.concat(PERSON_FLAGS, ['messageurl']);
+            if (fields.every((field) => peer[field] === details[peerid][field])) {
+                return;
+            }
+            fields.forEach((field) => {
+                peer[field] = details[peerid][field];
+            });
+            this.emit('peerupdated', {peer: copyPeer(peer)});
         });
     }
 
@@ -2018,6 +2093,10 @@ class CompanionTransport extends Transport {
         Promise.resolve(this.leave()).catch((error) => Log.debug(error));
         this.disposed = true;
         this.localtrack = null;
+        if (this.looktimer) {
+            clearTimeout(this.looktimer);
+            this.looktimer = null;
+        }
         this.clear();
     }
 }

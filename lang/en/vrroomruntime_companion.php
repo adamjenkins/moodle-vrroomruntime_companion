@@ -98,6 +98,7 @@ $string['privacy:metadata:livekit:voice'] = 'Your voice, while your microphone i
 $string['privacy:metadata:livepeers'] = 'The other people in the same live room.';
 $string['privacy:metadata:livepeers:actions'] = 'What you do that the others see: the seat you sit on, a raised hand, a dance move and where you are walking to; a message you send to one person (only they see it); with whom you are talking one to one or in a group talk (never what you say); and, for a teacher, bringing everyone to them or muting or removing a person.';
 $string['privacy:metadata:livepeers:fullname'] = 'Your full name.';
+$string['privacy:metadata:livepeers:look'] = 'How your avatar looks (what you chose in your VR avatar, and your profile picture when you show it), which Moodle gives to the others\' browsers; the companion service never receives it.';
 $string['privacy:metadata:livepeers:pose'] = 'Your position and direction in the room.';
 $string['privacy:metadata:livepeers:role'] = 'Whether you are taking part or previewing the room as a teacher, whether you may present on its screens, and whether you may moderate the room.';
 $string['privacy:metadata:livepeers:voice'] = 'Your voice, while your microphone is on.';

@@ -103,6 +103,43 @@ final class peers_test extends \advanced_testcase {
     }
 
     /**
+     * How each person looks (mod_vrroom's avatar_appearance listeners, such as local_vravatar) comes with the details,
+     * as on the mesh's roster, so the browser dresses their avatars; nobody the listeners leave out, and no listener,
+     * means '' (today's look). Without it every companion avatar was a plain mannequin (VRRoom's run, 2026-12-05).
+     */
+    public function test_details_look(): void {
+        \mod_vrroom\tests\hook\avatar_appearance_callbacks::install();
+        [$cmid, $course, $vrroom] = $this->create_activity();
+        $viewer = $this->getDataGenerator()->create_and_enrol($course, 'student');
+        $dressed = $this->getDataGenerator()->create_and_enrol($course, 'student');
+        $plain = $this->getDataGenerator()->create_and_enrol($course, 'student');
+        $peer = fn(\stdClass $user) => config::peer_id((int)$user->id, (int)$vrroom->id);
+        $doc = ['schema' => 'vrroom-avatar/1', 'body' => 'broad', 'color' => 'red', 'picture' => true];
+        $picture = 'https://example.org/pluginfile.php/1/user/icon/boost/f1';
+        $outfit = 'https://example.org/local/vravatar/costumes/robot-screen.glb';
+        \mod_vrroom\tests\hook\avatar_appearance_callbacks::$callback =
+            function (\mod_vrroom\hook\avatar_appearance $hook) use ($peer, $dressed, $doc, $picture, $outfit): void {
+                $hook->set_appearance($peer($dressed), $doc, $picture, ['outfit' => $outfit]);
+            };
+
+        $this->setUser($viewer);
+        $byid = array_column(external_api::clean_returnvalue(
+            peers::execute_returns(),
+            peers::execute($cmid, [$peer($dressed), $peer($plain)])
+        ), null, 'peerid');
+        $this->assertSame($doc, json_decode($byid[$peer($dressed)]['appearance'], true));
+        $this->assertSame($picture, $byid[$peer($dressed)]['picture']);
+        $this->assertSame(['outfit' => $outfit], json_decode($byid[$peer($dressed)]['assets'], true));
+        $this->assertSame(['', '', ''], [$byid[$peer($plain)]['appearance'], $byid[$peer($plain)]['picture'],
+            $byid[$peer($plain)]['assets']]);
+
+        // Without listeners every look is today's.
+        \mod_vrroom\tests\hook\avatar_appearance_callbacks::install(false);
+        $entry = external_api::clean_returnvalue(peers::execute_returns(), peers::execute($cmid, [$peer($dressed)]))[0];
+        $this->assertSame(['', '', ''], [$entry['appearance'], $entry['picture'], $entry['assets']]);
+    }
+
+    /**
      * Someone who cannot view the activity gets an exception; too many peer ids are refused.
      */
     public function test_access_and_limit(): void {

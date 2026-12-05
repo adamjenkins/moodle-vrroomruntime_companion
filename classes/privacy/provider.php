@@ -69,6 +69,7 @@ class provider implements
             'voice' => 'privacy:metadata:livepeers:voice',
             'actions' => 'privacy:metadata:livepeers:actions',
             'role' => 'privacy:metadata:livepeers:role',
+            'look' => 'privacy:metadata:livepeers:look',
         ], 'privacy:metadata:livepeers');
 
         return $collection;
