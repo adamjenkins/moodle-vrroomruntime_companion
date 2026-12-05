@@ -94,8 +94,17 @@ class join extends external_api {
         // The same for teacher actions of the person menu (mod/vrroom:moderate): the companion relays them only from
         // a peer whose token says moderate.
         $moderate = peers::may_moderate($context, $userid);
-        $sync = token_service::sync_token($peerid, $roomid, $name, $joined['kind'], $max, null, $present, $moderate,
-            peers::settings($vrroom));
+        $sync = token_service::sync_token(
+            $peerid,
+            $roomid,
+            $name,
+            $joined['kind'],
+            $max,
+            null,
+            $present,
+            $moderate,
+            peers::settings($vrroom)
+        );
 
         $voice = ['available' => false, 'url' => '', 'token' => '', 'expires' => 0];
         if (config::voice_configured()) {

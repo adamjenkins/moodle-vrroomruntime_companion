@@ -130,8 +130,10 @@ if ($results !== null) {
 
     // Whether a teacher's mute is enforced in the voice room (the companion needs LiveKit admin credentials for it).
     if (array_key_exists('livekitadmin', $service) && config::voice_configured()) {
-        echo html_writer::tag('p', s(get_string($service['livekitadmin'] ? 'testlivekitadmin_yes' : 'testlivekitadmin_no',
-            $component)), ['class' => 'mb-3', 'data-region' => 'vrroom-companion-livekitadmin']);
+        echo html_writer::tag('p', s(get_string(
+            $service['livekitadmin'] ? 'testlivekitadmin_yes' : 'testlivekitadmin_no',
+            $component
+        )), ['class' => 'mb-3', 'data-region' => 'vrroom-companion-livekitadmin']);
     }
 
     // Refused connections in the last hour (vrroom-sync 0.2.2), once the companion has answered the challenge.

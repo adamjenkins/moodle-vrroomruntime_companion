@@ -106,19 +106,39 @@ final class token_service_test extends \advanced_testcase {
         $this->assertArrayNotHasKey('present', $claims);
 
         // The activity's person-menu settings are signed only when not the default (see the student's claims above).
-        $settings = token_service::sync_token(self::PEER, self::ROOM, 'Sam Student', 'attempt', 30, self::NOW, false, false,
-            ['teachermute' => true, 'onetoone' => false]);
+        $settings = token_service::sync_token(
+            self::PEER,
+            self::ROOM,
+            'Sam Student',
+            'attempt',
+            30,
+            self::NOW,
+            false,
+            false,
+            ['teachermute' => true, 'onetoone' => false]
+        );
         $claims = (array)JWT::decode($settings['token'], new Key(self::SECRET, 'HS256'));
         $this->assertTrue($claims['teachermute']);
         $this->assertFalse($claims['onetoone']);
-        $defaults = token_service::sync_token(self::PEER, self::ROOM, 'Sam Student', 'attempt', 30, self::NOW, false, false,
-            ['teachermute' => false, 'onetoone' => true]);
+        $defaults = token_service::sync_token(
+            self::PEER,
+            self::ROOM,
+            'Sam Student',
+            'attempt',
+            30,
+            self::NOW,
+            false,
+            false,
+            ['teachermute' => false, 'onetoone' => true]
+        );
         $claims = (array)JWT::decode($defaults['token'], new Key(self::SECRET, 'HS256'));
         $this->assertArrayNotHasKey('teachermute', $claims);
         $this->assertArrayNotHasKey('onetoone', $claims);
         $this->assertSame(['teachermute' => false, 'onetoone' => true], peers::settings((object)[]));
-        $this->assertSame(['teachermute' => true, 'onetoone' => false],
-            peers::settings((object)['teachermute' => '1', 'onetoone' => '0']));
+        $this->assertSame(
+            ['teachermute' => true, 'onetoone' => false],
+            peers::settings((object)['teachermute' => '1', 'onetoone' => '0'])
+        );
 
         // Signed with the shared secret, not with the LiveKit secret.
         $this->expectException(\Firebase\JWT\SignatureInvalidException::class);

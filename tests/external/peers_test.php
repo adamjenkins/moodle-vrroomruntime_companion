@@ -81,7 +81,7 @@ final class peers_test extends \advanced_testcase {
         $peer = fn(\stdClass $user) => config::peer_id((int)$user->id, (int)$vrroom->id);
         $this->setUser($viewer);
         $result = external_api::clean_returnvalue(peers::execute_returns(), peers::execute($cmid, [
-            $peer($teacher), $peer($blockedbyviewer), $peer($blockedviewer), $peer($outsider), 'not-a-peer-id', $peer($teacher),
+            $peer($teacher), $peer($blockedbyviewer), $peer($blockedviewer), $peer($outsider), 'notapeerid', $peer($teacher),
         ]));
         $byid = array_column($result, null, 'peerid');
         $this->assertSame([$peer($teacher), $peer($blockedbyviewer), $peer($blockedviewer)], array_keys($byid));
@@ -89,8 +89,10 @@ final class peers_test extends \advanced_testcase {
         $this->assertTrue($byid[$peer($teacher)]['moderate']);
         $this->assertFalse($byid[$peer($teacher)]['blocked']);
         $this->assertTrue($byid[$peer($teacher)]['canmessage']);
-        $this->assertSame((new \moodle_url('/message/index.php', ['id' => $teacher->id]))->out(false),
-            $byid[$peer($teacher)]['messageurl']);
+        $this->assertSame(
+            (new \moodle_url('/message/index.php', ['id' => $teacher->id]))->out(false),
+            $byid[$peer($teacher)]['messageurl']
+        );
 
         $this->assertFalse($byid[$peer($blockedbyviewer)]['moderate']);
         $this->assertTrue($byid[$peer($blockedbyviewer)]['blocked']);
