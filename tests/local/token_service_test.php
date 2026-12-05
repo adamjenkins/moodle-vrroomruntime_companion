@@ -97,6 +97,28 @@ final class token_service_test extends \advanced_testcase {
         // Someone who may present gets the claim present, true; anyone else none (see above).
         $presenter = token_service::sync_token(self::PEER, self::ROOM, 'Tia Teacher', 'preview', 30, self::NOW, true);
         $this->assertTrue(((array)JWT::decode($presenter['token'], new Key(self::SECRET, 'HS256')))['present']);
+        $this->assertArrayNotHasKey('moderate', (array)JWT::decode($presenter['token'], new Key(self::SECRET, 'HS256')));
+
+        // Someone who may moderate (the person menu's teacher actions) gets the claim moderate, true; anyone else none.
+        $moderator = token_service::sync_token(self::PEER, self::ROOM, 'Tia Teacher', 'preview', 30, self::NOW, false, true);
+        $claims = (array)JWT::decode($moderator['token'], new Key(self::SECRET, 'HS256'));
+        $this->assertTrue($claims['moderate']);
+        $this->assertArrayNotHasKey('present', $claims);
+
+        // The activity's person-menu settings are signed only when not the default (see the student's claims above).
+        $settings = token_service::sync_token(self::PEER, self::ROOM, 'Sam Student', 'attempt', 30, self::NOW, false, false,
+            ['teachermute' => true, 'privatetalk' => false]);
+        $claims = (array)JWT::decode($settings['token'], new Key(self::SECRET, 'HS256'));
+        $this->assertTrue($claims['teachermute']);
+        $this->assertFalse($claims['privatetalk']);
+        $defaults = token_service::sync_token(self::PEER, self::ROOM, 'Sam Student', 'attempt', 30, self::NOW, false, false,
+            ['teachermute' => false, 'privatetalk' => true]);
+        $claims = (array)JWT::decode($defaults['token'], new Key(self::SECRET, 'HS256'));
+        $this->assertArrayNotHasKey('teachermute', $claims);
+        $this->assertArrayNotHasKey('privatetalk', $claims);
+        $this->assertSame(['teachermute' => false, 'privatetalk' => true], peers::settings((object)[]));
+        $this->assertSame(['teachermute' => true, 'privatetalk' => false],
+            peers::settings((object)['teachermute' => '1', 'privatetalk' => '0']));
 
         // Signed with the shared secret, not with the LiveKit secret.
         $this->expectException(\Firebase\JWT\SignatureInvalidException::class);

@@ -14,7 +14,7 @@ service stores nothing and grades nothing.
 ## Requirements
 
 - Moodle 5.3 (`$plugin->requires` 5.3.0, `$plugin->supported = [503, 503]`). Moodle 5.2 is not supported since the release after 0.2.2.
-- `mod_vrroom` 0.2.1 (version 2026112901) or later, with its built-in run mode `vrroomruntime_builtin`.
+- `mod_vrroom` version 2026120502 or later, with its built-in run mode `vrroomruntime_builtin` 2026120500 or later.
 - The **vrroom-companion** stack (separate repository), 0.2.1 or later for every live room check: the
   `vrroom-sync` room service and, for voice, a LiveKit server. An older stack works, but the live room
   check then cannot tell whether it accepts this site's address or how many people it allows per room. Its README explains the installation with rootless Podman (Quadlet units or
@@ -86,6 +86,13 @@ older companion does not report them, and the test page says so.
 login that it can reach the LiveKit server, as **Check from this browser** does: Moodle hands it a
 token for a throwaway room of one (no microphone, nothing received). If the check fails, the room
 says that voice will not reach them there. Moodle gives a person at most 3 such tokens an hour.
+
+**Person menu.** In a live room, clicking a person opens VR room's person menu. In companion rooms
+Moodle answers each browser's questions about the others (may they moderate, did you block them,
+can you message them) through `vrroomruntime_companion_peers`; the companion service sees only
+pseudonymous ids. A teacher's mute is enforced by the voice server when the companion has its
+LiveKit admin settings (the test page says which); private conversations are enforced by the voice
+server's subscription permissions.
 
 ## How it works
 

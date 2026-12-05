@@ -121,8 +121,10 @@ const MESSAGE_KEYS = Object.freeze({
         servererror: 'liveservererror',
         mismatch: 'livemismatch',
         full: 'livefullsolo',
+        removed: 'liveremoved',
     }),
     left: Object.freeze({
+        removed: 'liveremoved',
         network: 'livelostnetwork',
         sessionexpired: 'livesessionexpired',
         mismatch: 'livemismatch',
@@ -146,6 +148,23 @@ const VOICE_SHORT_KEYS = Object.freeze({
     unreachable: 'voiceunreachableshort',
     checkfailed: 'voicecheckfailedshort',
 });
+
+/** Web service of the person menu's details, per viewer: moderate, blocked, canmessage, messageurl. */
+const PEERS_METHOD = 'vrroomruntime_companion_peers';
+
+/** Most peer ids asked for in one call (the service's own limit). */
+const PEERS_MAX = 200;
+
+/**
+ * The default person-details service call.
+ *
+ * @param {number} cmid The activity.
+ * @param {string[]} peerids The people.
+ * @returns {Promise<Object[]>} [{peerid, moderate, blocked, canmessage, messageurl}]
+ */
+const defaultPeers = (cmid, peerids) => Promise.resolve(
+    Ajax.call([{methodname: PEERS_METHOD, args: {cmid: cmid, peerids: peerids}}], true, true, false, REQUEST_TIMEOUT)[0]
+);
 
 /** Web service of the students' voice check (a LiveKit test token, once per Moodle session). */
 const VOICECHECK_METHOD = 'vrroomruntime_companion_voicecheck';
@@ -344,6 +363,21 @@ const normaliseVoice = (value) => {
 };
 
 /**
+ * Stop receiving a remote track, ignoring a publication that is gone.
+ *
+ * @param {Object} publication A LiveKit RemoteTrackPublication.
+ */
+const unsubscribeQuietly = (publication) => {
+    try {
+        if (publication && typeof publication.setSubscribed === 'function') {
+            publication.setSubscribed(false);
+        }
+    } catch (error) {
+        Log.debug(error);
+    }
+};
+
+/**
  * Disconnect a LiveKit room, ignoring any failure.
  *
  * @param {Object} room The LiveKit room.
@@ -400,12 +434,15 @@ class CompanionTransport extends Transport {
         this.RoomClass = options.Room || Room;
         this.call = typeof options.call === 'function' ? options.call : defaultCall;
         this.voicecheck = typeof options.voicecheck === 'function' ? options.voicecheck : defaultVoiceCheck;
+        this.peersCall = typeof options.peers === 'function' ? options.peers : defaultPeers;
         this.store = options.store !== undefined ? options.store : sessionStore();
         const pagesesskey = typeof M !== 'undefined' && M.cfg && M.cfg.sesskey ? String(M.cfg.sesskey) : '';
         this.sesskey = options.sesskey !== undefined ? String(options.sesskey) : pagesesskey;
         /** The voice check of this page, once started. */
         this.voicechecking = null;
-        /** Whether this browser's voice check failed (until the voice room connects). */
+        /** The partner of a private conversation (peer id), or null. */
+        this.privatepartner = null;
+                /** Whether this browser's voice check failed (until the voice room connects). */
         this.voicecheckfailed = false;
         if (typeof options.fetch === 'function') {
             this.fetch = options.fetch;
@@ -1434,9 +1471,15 @@ class CompanionTransport extends Transport {
         this.voiceconnected = false;
         this.publishedtrack = null;
         room.on(RoomEvent.TrackSubscribed, (track, publication, participant) => {
-            if (this.lkroom === room) {
-                this.onRemoteTrack(track, participant);
+            if (this.lkroom !== room) {
+                return;
             }
+            // In a private conversation only the partner is heard (autoSubscribe takes everyone else's too).
+            if (this.privatepartner && participant && participant.identity !== this.privatepartner) {
+                unsubscribeQuietly(publication);
+                return;
+            }
+            this.onRemoteTrack(track, participant);
         });
         room.on(RoomEvent.TrackUnsubscribed, (track, publication, participant) => {
             if (this.lkroom === room && participant) {
@@ -1462,6 +1505,7 @@ class CompanionTransport extends Transport {
             }
             this.voiceconnected = true;
             this.setVoice(true, '');
+            this.applyPrivatePartner();
             return this.publishLocal();
         }).catch((error) => {
             Log.debug(error);
@@ -1471,6 +1515,88 @@ class CompanionTransport extends Transport {
                 this.voiceDown();
                 this.scheduleVoiceRetry();
             }
+        });
+    }
+
+    /**
+     * A private conversation (person menu, feature private1): while it lasts only the partner may subscribe to this
+     * browser's voice and this browser hears only the partner. The voice server enforces the first (LiveKit
+     * subscription permissions, which hold against any other client); the second is this browser unsubscribing.
+     * mod_vrroom calls this for a mutual pair only (A.pv = B and B.pv = A), and with null when it ends.
+     *
+     * @param {string|null} peerid The partner's peer id, or null.
+     */
+    setPrivatePartner(peerid) {
+        const partner = Proto.isPeerId(peerid) ? peerid : null;
+        if (partner === this.privatepartner) {
+            return;
+        }
+        this.privatepartner = partner;
+        this.applyPrivatePartner();
+    }
+
+    /**
+     * Apply the private partner to the voice room, when connected (again after a reconnect).
+     */
+    applyPrivatePartner() {
+        const room = this.lkroom;
+        if (!room || !this.voiceconnected) {
+            return;
+        }
+        const partner = this.privatepartner || null;
+        Promise.resolve().then(() => (partner
+            ? room.localParticipant.setTrackSubscriptionPermissions(false, [{participantIdentity: partner, allowAll: true}])
+            : room.localParticipant.setTrackSubscriptionPermissions(true))).catch((error) => Log.debug(error));
+        room.remoteParticipants.forEach((participant) => {
+            participant.trackPublications.forEach((publication) => {
+                if (publication.kind !== Track.Kind.Audio) {
+                    return;
+                }
+                const want = !partner || participant.identity === partner;
+                if (want) {
+                    try {
+                        publication.setSubscribed(true);
+                    } catch (error) {
+                        Log.debug(error);
+                    }
+                } else {
+                    unsubscribeQuietly(publication);
+                }
+            });
+        });
+    }
+
+    /**
+     * The person menu's details of other people, as this viewer may see them (Moodle decides, the companion service
+     * never sees them): whether each may moderate, whether the viewer blocked them, and whether and where the viewer
+     * can message them. Peer ids Moodle does not know are left out.
+     *
+     * @param {string[]} peerids The people.
+     * @returns {Promise<Object>} {[peerid]: {moderate, blocked, canmessage, messageurl}}
+     */
+    getPeerDetails(peerids) {
+        const ids = Array.from(new Set((Array.isArray(peerids) ? peerids : []).filter((id) => Proto.isPeerId(id))));
+        if (!ids.length) {
+            return Promise.resolve({});
+        }
+        const cmid = Number(this.config.cmid) || 0;
+        const calls = [];
+        for (let i = 0; i < ids.length; i += PEERS_MAX) {
+            calls.push(Promise.resolve().then(() => this.peersCall(cmid, ids.slice(i, i + PEERS_MAX))));
+        }
+        return Promise.all(calls).then((lists) => {
+            const details = {};
+            lists.forEach((list) => (Array.isArray(list) ? list : []).forEach((entry) => {
+                if (entry && ids.includes(entry.peerid)) {
+                    details[entry.peerid] = {
+                        moderate: !!entry.moderate,
+                        blocked: !!entry.blocked,
+                        canmessage: !!entry.canmessage,
+                        messageurl: entry.canmessage && typeof entry.messageurl === 'string' ? entry.messageurl : '',
+                    };
+                }
+            }));
+            return details;
         });
     }
 

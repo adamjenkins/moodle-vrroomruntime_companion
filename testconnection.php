@@ -128,6 +128,12 @@ if ($results !== null) {
     // Scrolls in its column rather than widening the page under the block drawer.
     echo html_writer::div(html_writer::table($table), 'table-responsive');
 
+    // Whether a teacher's mute is enforced in the voice room (the companion needs LiveKit admin credentials for it).
+    if (array_key_exists('livekitadmin', $service) && config::voice_configured()) {
+        echo html_writer::tag('p', s(get_string($service['livekitadmin'] ? 'testlivekitadmin_yes' : 'testlivekitadmin_no',
+            $component)), ['class' => 'mb-3', 'data-region' => 'vrroom-companion-livekitadmin']);
+    }
+
     // Refused connections in the last hour (vrroom-sync 0.2.2), once the companion has answered the challenge.
     if (array_key_exists('features', $service)) {
         $refused = connection_tester::refused_summary($service['refused'] ?? null);

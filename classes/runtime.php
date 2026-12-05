@@ -26,6 +26,7 @@ namespace vrroomruntime_companion;
 
 use vrroomruntime_companion\local\access;
 use vrroomruntime_companion\local\config;
+use vrroomruntime_companion\local\peers;
 use vrroomruntime_companion\local\preflight;
 use mod_vrroom\local\launch\config_builder;
 use mod_vrroom\local\runtime\base;
@@ -87,6 +88,18 @@ class runtime extends base {
             $xrmodes,
             $objectivetypes
         );
+    }
+
+    /**
+     * The Moodle user behind a live room's peer id (for a report from the person menu): the peer ids are pseudonyms
+     * (config::peer_id()), so they are worked out again for the people who may view the activity.
+     *
+     * @param \stdClass $vrroom The activity.
+     * @param string $peerid The peer id.
+     * @return int|null The user id, or null when no such person may view the activity.
+     */
+    public function user_of_peer(\stdClass $vrroom, string $peerid): ?int {
+        return peers::user_of_peer($vrroom, $peerid);
     }
 
     /**

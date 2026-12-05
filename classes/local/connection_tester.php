@@ -257,7 +257,8 @@ final class connection_tester {
      *
      * @param array $data The decoded answer.
      * @param string[] $features Its cleaned feature names.
-     * @return array{features: string[], origin?: string, peers?: int, livekit?: string, refused: ?array}
+     * @return array{features: string[], origin?: string, peers?: int, livekit?: string, livekitadmin?: bool,
+     *     refused: ?array}
      */
     private static function clean_service(array $data, array $features): array {
         $service = ['features' => $features];
@@ -271,6 +272,10 @@ final class connection_tester {
         $livekit = $data['status']['livekit'] ?? null;
         if (in_array($livekit, ['off', 'incomplete', 'unknown', 'ok', 'unauthorised', 'unreachable'], true)) {
             $service['livekit'] = $livekit;
+        }
+        // Whether the companion holds LiveKit admin credentials (it then enforces a teacher's mute in the voice room).
+        if (is_bool($data['livekitadmin'] ?? null)) {
+            $service['livekitadmin'] = $data['livekitadmin'];
         }
         // Refused connections (vrroom-sync 0.2.2): null when the answer has none, or none that is well formed.
         $service['refused'] = array_key_exists('refused', $data) ? self::refused($data['refused']) : null;

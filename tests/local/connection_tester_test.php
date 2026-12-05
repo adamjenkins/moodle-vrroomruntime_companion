@@ -236,7 +236,8 @@ final class connection_tester_test extends \advanced_testcase {
         ])));
         $this->assert_result($results, 'challenge', 'ok', get_string('testdetail_features', $component, 'hands1'));
         $this->assertSame(
-            ['features' => ['hands1'], 'origin' => 'allowed', 'peers' => 30, 'livekit' => 'unreachable', 'refused' => null],
+            ['features' => ['hands1'], 'origin' => 'allowed', 'peers' => 30, 'livekit' => 'unreachable', 'livekitadmin' => false,
+                'refused' => null],
             $this->tester->service_info()
         );
         $this->assertSame(['', '', ''], array_column(array_slice($results, 0, 3), 'kind'));
@@ -247,7 +248,7 @@ final class connection_tester_test extends \advanced_testcase {
             'limits' => ['peers' => '30'],
             'status' => ['livekit' => '<b>'],
         ])));
-        $this->assertSame(['features' => [], 'refused' => null], $this->tester->service_info());
+        $this->assertSame(['features' => [], 'livekitadmin' => false, 'refused' => null], $this->tester->service_info());
 
         $results = $this->run_tester($this->companion(fn(array $claims) => $this->answer($claims, ['origin' => 'refused'])));
         $origin = connection_tester::origin(config::issuer());

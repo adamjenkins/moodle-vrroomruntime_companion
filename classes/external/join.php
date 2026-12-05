@@ -23,6 +23,7 @@ use core_external\external_value;
 use vrroomruntime_builtin\local\live\access as builtin_access;
 use vrroomruntime_companion\local\access;
 use vrroomruntime_companion\local\config;
+use vrroomruntime_companion\local\peers;
 use vrroomruntime_companion\local\token_service;
 
 /**
@@ -90,7 +91,11 @@ class join extends external_api {
         // Whether this person may present is decided here, from the capability, and signed into the token: the
         // companion tells the others, and their browsers take a floor or a slide only from such a peer.
         $present = has_capability('mod/vrroom:present', $context);
-        $sync = token_service::sync_token($peerid, $roomid, $name, $joined['kind'], $max, null, $present);
+        // The same for teacher actions of the person menu (mod/vrroom:moderate): the companion relays them only from
+        // a peer whose token says moderate.
+        $moderate = peers::may_moderate($context, $userid);
+        $sync = token_service::sync_token($peerid, $roomid, $name, $joined['kind'], $max, null, $present, $moderate,
+            peers::settings($vrroom));
 
         $voice = ['available' => false, 'url' => '', 'token' => '', 'expires' => 0];
         if (config::voice_configured()) {

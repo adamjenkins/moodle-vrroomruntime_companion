@@ -35,6 +35,14 @@ $functions = [
         'ajax' => true,
         'capabilities' => 'mod/vrroom:view',
     ],
+    'vrroomruntime_companion_peers' => [
+        'classname' => \vrroomruntime_companion\external\peers::class,
+        'description' => 'The person menu\'s details of people in a companion live room, for the caller: moderate, blocked, '
+            . 'canmessage and messageurl.',
+        'type' => 'read',
+        'ajax' => true,
+        'capabilities' => 'mod/vrroom:view',
+    ],
     'vrroomruntime_companion_voicecheck' => [
         'classname' => \vrroomruntime_companion\external\voicecheck::class,
         'description' => 'Get a LiveKit test token to check whether voice reaches this browser (once per session, rate limited).',

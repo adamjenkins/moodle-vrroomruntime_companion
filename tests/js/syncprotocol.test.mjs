@@ -66,7 +66,8 @@ test('constants', () => {
     assert.equal(GIVE_UP_AFTER, 120000);
     assert.deepEqual(Object.assign({}, CLOSE), {
         NORMAL: 1000, GOING_AWAY: 1001, TOO_BIG: 1009, PROTOCOL: 4000, HELLO_TIMEOUT: 4001, SLOW: 4008,
-        UNAUTHORISED: 4401, FORBIDDEN: 4403, REPLACED: 4409, EXPIRED: 4410, RATE: 4429, FULL: 4503, BUSY: 4504,
+        UNAUTHORISED: 4401, FORBIDDEN: 4403, REPLACED: 4409, EXPIRED: 4410, REMOVED: 4412, RATE: 4429, FULL: 4503,
+        BUSY: 4504,
     });
     assert.ok(Object.isFrozen(CLOSE));
 });
@@ -226,6 +227,7 @@ test('closeAction follows the close-code table while joining', () => {
         4403: ['fail', 'refused'],
         4409: ['left', 'replaced'],
         4410: ['refresh', 'refused'],
+        4412: ['fail', 'removed'],
         4429: ['fail', 'servererror'],
         4503: ['fail', 'full'],
         4504: ['fail', 'busy'],
@@ -248,6 +250,7 @@ test('closeAction follows the close-code table while joined', () => {
         4403: ['left', 'closed'],
         4409: ['left', 'replaced'],
         4410: ['refresh', 'closed'],
+        4412: ['left', 'removed'],
         4429: ['retry', 'network'],
         4503: ['left', ''],
         4504: ['retry', 'network'],

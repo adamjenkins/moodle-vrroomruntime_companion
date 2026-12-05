@@ -54,6 +54,7 @@ export const CLOSE = Object.freeze({
     FORBIDDEN: 4403,
     REPLACED: 4409,
     EXPIRED: 4410,
+    REMOVED: 4412,
     RATE: 4429,
     FULL: 4503,
     BUSY: 4504,
@@ -366,6 +367,8 @@ const CLOSE_ACTIONS = {
     '4403': [['fail', 'refused'], ['left', 'closed']],
     '4409': [['left', 'replaced'], ['left', 'replaced']],
     '4410': [['refresh', 'refused'], ['refresh', 'closed']],
+    // A teacher removed this person, or they came back before the room emptied (person menu, moderate1): no retry.
+    '4412': [['fail', 'removed'], ['left', 'removed']],
     '4429': [['fail', 'servererror'], ['retry', 'network']],
     '4503': [['fail', 'full'], ['left', '']],
     '4504': [['fail', 'busy'], ['retry', 'network']],

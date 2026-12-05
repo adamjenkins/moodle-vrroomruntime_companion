@@ -12,6 +12,13 @@
   once per login that it can reach the voice server. If it cannot (a school network that blocks it, for example), the
   room says plainly that voice will not reach them there. Moodle hands out at most 3 of these checks an hour to a
   person.
+- **The person menu in companion rooms** (with VR room's person menu). Click a person to mute them for yourself,
+  hear them clearly, message them in Moodle, report them, or invite them to a private conversation; teachers can bring
+  everyone to them, mute or remove a person. Moodle tells each browser whom it may message and whom it blocked; the
+  companion service never learns who anyone is. Someone a teacher removed is told "A teacher removed you from this live
+  room." A private conversation is enforced by the voice server: nobody else can listen in. The connection test says
+  whether a teacher's mute is enforced by the voice server (it needs the companion's LiveKit admin settings).
+  Needs VR room 2026120502 and the vrroom-companion stack with the person menu.
 - **Licence texts of the bundled voice library.** The LiveKit client and the packages bundled with it now ship with
   their licence texts, in `livekit-licences.txt`.
 

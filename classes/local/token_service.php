@@ -100,6 +100,12 @@ final class token_service {
      * @param bool $present The person may present (mod/vrroom:present): signed as the claim present, which the
      *     companion passes on to the others so their browsers take a presenter's floor, questions, slides and
      *     exhibits from this person. Left out when false.
+     * @param bool $moderate The person may moderate (mod/vrroom:moderate): signed as the claim moderate, which the
+     *     companion passes on to the others and requires of a teacher action (bring, mute, remove, follow). Left out
+     *     when false.
+     * @param array{teachermute: bool, privatetalk: bool}|null $settings The activity's person-menu settings: signed as the
+     *     claim teachermute: true when moderators may mute moderators, and privatetalk: false when private conversations
+     *     are off; each left out at its default (off, on). Null: the defaults.
      * @return array{token: string, expires: int}
      */
     public static function sync_token(
@@ -109,7 +115,9 @@ final class token_service {
         string $kind,
         int $max,
         ?int $now = null,
-        bool $present = false
+        bool $present = false,
+        bool $moderate = false,
+        ?array $settings = null
     ): array {
         self::require_configured();
         $now = $now ?? time();
@@ -130,6 +138,17 @@ final class token_service {
         ];
         if ($present) {
             $payload['present'] = true;
+        }
+        if ($moderate) {
+            $payload['moderate'] = true;
+        }
+        // The person-menu settings, only when not the default (a missing claim means the default, as VR Companion reads
+        // them): teachermute true, privatetalk false.
+        if (!empty($settings['teachermute'])) {
+            $payload['teachermute'] = true;
+        }
+        if (isset($settings['privatetalk']) && !$settings['privatetalk']) {
+            $payload['privatetalk'] = false;
         }
         return ['token' => JWT::encode($payload, config::secret(), self::ALG), 'expires' => $expires];
     }
