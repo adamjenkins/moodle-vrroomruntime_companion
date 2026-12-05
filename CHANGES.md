@@ -1,5 +1,12 @@
 # Changes
 
+## Unreleased
+
+- **Moodle 5.3 only.** Moodle 5.2 is no longer supported: the plugin now requires Moodle 5.3.0.
+- **Two unused texts removed** from the English language file.
+- **Licence texts of the bundled voice library.** The LiveKit client and the packages bundled with it now ship with
+  their licence texts, in `livekit-licences.txt`.
+
 ## 0.2.2 (2026-12-01) — BETA
 
 Needs mod_vrroom 0.2.1 and the vrroom-companion stack 0.2.1, as 0.2.1 did. Not yet tried in a headset, and voice through

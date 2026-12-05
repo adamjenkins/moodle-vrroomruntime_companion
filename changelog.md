@@ -3,6 +3,23 @@
 All notable changes to this plugin are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [Unreleased]
+
+### Added
+- `livekit-licences.txt`: each bundled package's licence file, written by `tools/build-livekit.sh`.
+
+### Changed
+- Moodle 5.3 only: `$plugin->requires` 2026100500 (5.3.0), `$plugin->supported` [503, 503]; composer
+  `moodle/moodle` >=5.3 <5.4; camp listing. Moodle 5.2 is dropped (owner, 2026-12-05).
+
+- `tools/build-livekit.sh` drops the bundled packages' own `eslint-disable`/`eslint-enable` comments (reported as
+  unused under the file's first-line disable) and fails if any remain; `tests/js/livekitbundle.test.mjs` checks the
+  bundle and the licence file.
+
+### Removed
+- The unused strings `errorlivekitincomplete` and `notconfigured` (`tests/lang_test.php` checks that every string is
+  used).
+
 ## [0.2.2] - 2026-12-01
 
 ### Changed

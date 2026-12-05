@@ -13,7 +13,7 @@ service stores nothing and grades nothing.
 
 ## Requirements
 
-- Moodle 5.2 or 5.3 (`$plugin->supported = [502, 503]`). Continuous integration currently tests Moodle 5.3 only.
+- Moodle 5.3 (`$plugin->requires` 5.3.0, `$plugin->supported = [503, 503]`). Moodle 5.2 is not supported since the release after 0.2.2.
 - `mod_vrroom` 0.2.1 (version 2026112901) or later, with its built-in run mode `vrroomruntime_builtin`.
 - The **vrroom-companion** stack (separate repository), 0.2.1 or later for every live room check: the
   `vrroom-sync` room service and, for voice, a LiveKit server. An older stack works, but the live room
