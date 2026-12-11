@@ -3,7 +3,14 @@
 All notable changes to this plugin are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
-## [Unreleased]
+## [0.2.4] - 2026-12-11
+
+Requires Moodle 5.3, VR room 0.2.6 (`mod_vrroom` 2026120502) or later and `vrroomruntime_builtin` 2026120500 (composer:
+`adamjenkins/moodle-mod_vrroom` `^0.2.6`), and the vrroom-companion stack 0.2.2 or later; unchanged from 0.2.3. No issue
+reports went into this release: the fixes came from the Marketplace round's own audit.
+
+Checked on Moodle 5.3.2: PHPUnit (110 tests), Behat (2 scenarios), node tests (23), phpcs and phpdoc with no warnings,
+phplint, phpcpd, validate, savepoints, ESLint, stylelint, and the upgrade from a plain stored secret on the test site.
 
 ### Security
 - The secrets `secret` and `livekitsecret` are stored with `\core\encryption` (`setting_secret::write_setting()`,

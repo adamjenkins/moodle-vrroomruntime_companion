@@ -1,6 +1,12 @@
 # Changes
 
-## Unreleased
+## 0.2.4 (2026-12-11) — BETA
+
+Needs Moodle 5.3, VR room 0.2.6 (2026120502) or later with its vrroomruntime_builtin 2026120500, and the
+vrroom-companion stack 0.2.2 or later. Unchanged from 0.2.3.
+
+Known gaps: voice through the companion has been tried without real audio only (no LiveKit server in the tests), and
+not in a headset or in Firefox.
 
 - **Secrets stored encrypted.** The companion's shared secret and the LiveKit API secret are now stored encrypted with
   the site's key, so a copy of the database alone does not give them away. Secrets saved before are encrypted by the
