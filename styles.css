@@ -53,9 +53,17 @@
     }
 }
 
-/* The address settings are 60 characters wide (size="60"): never wider than a phone's screen. */
+/* The address settings are 60 characters wide (size="60"): never wider than a phone's screen. The field's wrapper
+   (.defaultsnext) takes the field's width, so both are capped, and the field may shrink below its size. */
+#admin-url .defaultsnext,
+#admin-serverurl .defaultsnext,
+#admin-livekiturl .defaultsnext {
+    max-width: 100%;
+}
+
 #id_s_vrroomruntime_companion_url,
 #id_s_vrroomruntime_companion_serverurl,
 #id_s_vrroomruntime_companion_livekiturl {
     max-width: 100%;
+    min-width: 0;
 }

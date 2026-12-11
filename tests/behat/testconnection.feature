@@ -1,4 +1,4 @@
-@vrroomruntime_companion
+@vrroomruntime @vrroomruntime_companion
 Feature: Companion service settings and connection test
   In order to set up live rooms through the companion service
   As an administrator

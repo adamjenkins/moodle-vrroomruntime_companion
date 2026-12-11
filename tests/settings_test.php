@@ -138,8 +138,11 @@ final class settings_test extends \advanced_testcase {
 
         // Through the upgrade function itself.
         global $CFG;
+        require_once($CFG->libdir . '/upgradelib.php');
         require_once($CFG->dirroot . '/mod/vrroom/runtime/companion/db/upgrade.php');
         set_config('secret', $secret, 'vrroomruntime_companion');
+        // As on a site still at the version before the step (the savepoint refuses to go down).
+        set_config('version', 2026120600, 'vrroomruntime_companion');
         $this->assertTrue(xmldb_vrroomruntime_companion_upgrade(2026120600));
         $this->assertTrue(config::is_encrypted((string)get_config('vrroomruntime_companion', 'secret')));
         $this->assertSame($secret, config::secret());
@@ -162,7 +165,7 @@ final class settings_test extends \advanced_testcase {
         $setting = new setting_secret('vrroomruntime_companion/secret', 'Secret', 'Description');
         $this->assertSame('', $setting->get_setting());
         $html = $setting->output_html($setting->get_setting());
-        $this->assertStringContainsString(get_string('errorsecretunreadable', 'vrroomruntime_companion'), $html);
+        $this->assertStringContainsString(s(get_string('errorsecretunreadable', 'vrroomruntime_companion')), $html);
 
         // Entering it again fixes it.
         $this->assertSame('', $setting->write_setting(str_repeat('r', 40)));
