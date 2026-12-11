@@ -30,6 +30,7 @@ $string['errorinvalidlivekiturl'] = 'Enter the LiveKit address starting with wss
 $string['errorinvalidsecret'] = 'The secret must be at least 32 characters long and contain no spaces.';
 $string['errorinvalidurl'] = 'Enter the address starting with https:// (or http:// for testing), with no query or fragment.';
 $string['errorlivedisabled'] = 'The live room is not available in this activity.';
+$string['errorsecretunreadable'] = 'This secret is stored encrypted with this site\'s key, and that key is now missing or different (the file secret/key in the site\'s data directory). Until you enter the secret again and save, it counts as not set.';
 $string['livefailblocked'] = 'Your network can\'t reach the live room service, although the service is working. A school or home firewall may be blocking it. You can carry on in the room on your own; please tell your teacher, or try another network.';
 $string['livefailnetwork'] = 'The live room service can\'t be reached at the moment, so you can\'t see or hear the others. You can carry on in the room on your own; try joining again in a few minutes.';
 $string['livefailprobe'] = 'This device can\'t reach the live room service. Either the service is down, or your network blocks it (for example a school or home firewall). You can carry on in the room on your own. If your classmates can join and you can\'t, please tell your teacher.';

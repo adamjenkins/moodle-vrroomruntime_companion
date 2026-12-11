@@ -26,6 +26,9 @@ use vrroomruntime_companion\local\config;
 /**
  * A secret setting (unmaskable password): empty, or at least 32 characters without spaces.
  *
+ * Stored encrypted with the site's key (\core\encryption), so a database dump or backup does not give the secret
+ * away; shown decrypted to administrators, who may unmask it to copy it into the companion stack. A stored value that
+ * cannot be decrypted (the key file in the data directory is missing or was replaced) is shown empty, with a warning.
  * The config log masks the value (admin_setting_configpasswordunmask::add_to_config_log()).
  *
  * @package    vrroomruntime_companion
@@ -51,7 +54,48 @@ class setting_secret extends \admin_setting_configpasswordunmask {
      * @return string '' when saved, else the error message.
      */
     public function write_setting($data) {
-        return parent::write_setting(trim((string)$data));
+        $data = trim((string)$data);
+        $validated = $this->validate($data);
+        if ($validated !== true) {
+            return $validated;
+        }
+        return $this->config_write($this->name, \core\encryption::encrypt($data)) ? '' : get_string('errorsetting', 'admin');
+    }
+
+    /**
+     * The secret, decrypted.
+     *
+     * @return string|null null when never saved, '' when empty or unreadable.
+     */
+    public function get_setting() {
+        $stored = $this->config_read($this->name);
+        if ($stored === null) {
+            return null;
+        }
+        $stored = trim((string)$stored);
+        if (!config::is_encrypted($stored)) {
+            return $stored;
+        }
+        try {
+            return trim(\core\encryption::decrypt($stored));
+        } catch (\moodle_exception $e) {
+            return '';
+        }
+    }
+
+    /**
+     * The field, with a warning above the description when the stored secret cannot be decrypted.
+     *
+     * @param mixed $data The value.
+     * @param string $query Admin search query.
+     * @return string
+     */
+    public function output_html($data, $query = '') {
+        if (in_array($this->name, config::unreadable_secrets(), true)) {
+            $warning = s(get_string('errorsecretunreadable', config::COMPONENT));
+            $this->description = \html_writer::div($warning, 'alert alert-warning') . $this->description;
+        }
+        return parent::output_html($data, $query);
     }
 
     /**

@@ -179,20 +179,21 @@ const wire = (root, run, prefix, address) => {
 };
 
 /**
- * Set up the browser checks.
+ * Set up the browser checks. The addresses and the voice token are read from the regions' data attributes
+ * (data-syncurl; data-livekiturl and data-livekittoken), not passed as arguments.
  *
  * @param {string} rootid Id of the region holding the sync check's button and status paragraph.
- * @param {string} syncurl The sync address.
  * @param {string} [voiceid] Id of the voice check's region ('' without voice).
- * @param {string} [livekiturl] The LiveKit address.
- * @param {string} [livekittoken] A short-lived test token for a throwaway room.
  */
-export const init = (rootid, syncurl, voiceid, livekiturl, livekittoken) => {
+export const init = (rootid, voiceid) => {
     const root = document.getElementById(rootid);
+    const syncurl = root ? root.dataset.syncurl : '';
     if (root && typeof syncurl === 'string' && /^wss?:\/\//.test(syncurl)) {
         wire(root, () => check(syncurl), 'testbrowser', syncurl);
     }
     const voiceroot = voiceid ? document.getElementById(voiceid) : null;
+    const livekiturl = voiceroot ? voiceroot.dataset.livekiturl : '';
+    const livekittoken = voiceroot ? voiceroot.dataset.livekittoken : '';
     if (voiceroot && typeof livekiturl === 'string' && /^wss?:\/\//.test(livekiturl) && livekittoken) {
         wire(voiceroot, () => checkVoice(livekiturl, livekittoken), 'testvoice', livekiturl);
     }

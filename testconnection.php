@@ -63,6 +63,15 @@ echo html_writer::tag('dt', s(get_string('livekiturl', $component)), ['class' =>
 echo html_writer::tag('dd', s($livekiturl !== '' ? $livekiturl : $none), ['class' => 'col-sm-9']);
 echo html_writer::end_tag('dl');
 
+// A secret saved encrypted that this site's key no longer opens counts as not set: say so, here and on the settings page.
+foreach (config::unreadable_secrets() as $name) {
+    echo $OUTPUT->notification(
+        get_string($name, $component) . ': ' . get_string('errorsecretunreadable', $component),
+        \core\output\notification::NOTIFY_WARNING,
+        false
+    );
+}
+
 // The server-side test.
 echo html_writer::start_tag('form', ['method' => 'post', 'action' => $PAGE->url->out(false), 'class' => 'mb-3']);
 echo html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'sesskey', 'value' => sesskey()]);
@@ -85,7 +94,8 @@ if ($results !== null) {
     $statuses = [
         connection_tester::STATUS_OK => ['testok', 'badge bg-success'],
         connection_tester::STATUS_FAIL => ['testfail', 'badge bg-danger'],
-        connection_tester::STATUS_SKIP => ['testskipped', 'badge bg-secondary'],
+        // Dark text: white on Boost's light grey is below the contrast WCAG AA asks for.
+        connection_tester::STATUS_SKIP => ['testskipped', 'badge bg-secondary text-dark'],
     ];
     $table = new html_table();
     // On a phone the four columns are too narrow: styles.css stacks each row, with the column names
@@ -155,7 +165,9 @@ if ($results !== null) {
 // The browser checks (only with an address to connect to).
 $syncurl = config::sync_url();
 if ($syncurl !== '') {
-    echo html_writer::start_div('mt-4', ['id' => 'vrroom-companion-browsertest']);
+    // The addresses and the voice token go in data attributes, not in the js_call_amd() arguments: core warns when
+    // those pass 1024 characters, and the addresses are as long as an administrator makes them.
+    echo html_writer::start_div('mt-4', ['id' => 'vrroom-companion-browsertest', 'data-syncurl' => $syncurl]);
     echo html_writer::tag(
         'button',
         s(get_string('testbrowser', $component)),
@@ -166,11 +178,13 @@ if ($syncurl !== '') {
 
     // The voice check needs a short-lived token for a throwaway room of one.
     $voiceid = '';
-    $livekittoken = '';
     if (config::voice_configured()) {
         $voiceid = 'vrroom-companion-voicetest';
-        $livekittoken = token_service::livekit_test_token()['token'];
-        echo html_writer::start_div('mt-3', ['id' => $voiceid]);
+        echo html_writer::start_div('mt-3', [
+            'id' => $voiceid,
+            'data-livekiturl' => config::livekit_url(),
+            'data-livekittoken' => token_service::livekit_test_token()['token'],
+        ]);
         echo html_writer::tag(
             'button',
             s(get_string('testvoice', $component)),
@@ -182,7 +196,7 @@ if ($syncurl !== '') {
     $PAGE->requires->js_call_amd(
         'vrroomruntime_companion/testconnection',
         'init',
-        ['vrroom-companion-browsertest', $syncurl, $voiceid, config::livekit_url(), $livekittoken]
+        ['vrroom-companion-browsertest', $voiceid]
     );
 }
 

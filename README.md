@@ -47,6 +47,12 @@ service stores nothing and grades nothing.
 
 Leave the three LiveKit settings empty for live rooms without voice; set all three or none.
 
+The two secrets are stored encrypted with the site's key (Moodle's `\core\encryption`, the file `secret/key` in the
+site's data directory), so a copy of the database alone does not give them away. Moving the site without that file,
+or replacing it, makes them unreadable: the settings page and the test page then say so, and live rooms count as not
+set up until the secrets are entered again. Secrets saved before 0.2.4 are encrypted by the upgrade. A secret set in
+`config.php` (`$CFG->forced_plugin_settings`) is used as written.
+
 The run mode is ready as soon as the companion address and the shared secret are set. Readiness
 does not contact the companion service (it is checked on every page view and launch); use the
 test page to check the connection.

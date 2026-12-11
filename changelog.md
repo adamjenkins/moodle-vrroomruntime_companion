@@ -3,6 +3,28 @@
 All notable changes to this plugin are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [Unreleased]
+
+### Security
+- The secrets `secret` and `livekitsecret` are stored with `\core\encryption` (`setting_secret::write_setting()`,
+  `get_setting()`; `config::read_secret()`); a plain value is read as it is (forced in `config.php`, or stored before
+  the upgrade). `db/upgrade.php` 2026121100 encrypts stored plain values (`config::encrypt_stored_secrets()`). A value
+  the site's key cannot decrypt counts as not set (`config::unreadable_secrets()`), with a warning on the settings
+  page and the test page (string `errorsecretunreadable`). Test `settings_test::test_secrets_stored_encrypted` (failed
+  first: the stored value was the plain secret), plus `test_upgrade_encrypts_plain_secrets`, `test_unreadable_secret`
+  and `test_forced_plain_secret`. `$plugin->version` 2026121100.
+
+### Fixed
+- `testconnection.php` passes the addresses and the voice test token in `data-*` attributes; `js_call_amd()` gets the
+  two element ids only. Long addresses raised core's "Too much data passed as arguments to js_call_amd" debugging
+  (Behat `testconnection.feature`, second scenario, failed first on that message).
+- The "Not run" badge is `bg-secondary text-dark` (white on Boost's light grey was below WCAG AA).
+- The address settings get `max-width: 100%` (`styles.css`): the settings page was 546 px wide on a 390 px phone.
+
+### Added
+- Behat: `tests/behat/testconnection.feature` (the settings page with a secret saved, the test page) and the CI Behat
+  step.
+
 ## [0.2.3] - 2026-12-06
 
 Requires Moodle 5.3, VR room 0.2.6 (`mod_vrroom` 2026120502) or later and `vrroomruntime_builtin` 2026120500 (composer:

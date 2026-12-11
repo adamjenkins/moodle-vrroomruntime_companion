@@ -33,6 +33,9 @@ final class config {
     /** @var int Shortest shared secret or LiveKit API secret accepted. */
     public const MIN_SECRET_LENGTH = 32;
 
+    /** @var string[] The settings that hold secrets, stored encrypted with the site's key. */
+    public const SECRETS = ['secret', 'livekitsecret'];
+
     /** @var int Smallest room. */
     public const MIN_USERS = 2;
 
@@ -104,10 +107,10 @@ final class config {
     /**
      * The shared secret, trimmed. Never shown or sent anywhere.
      *
-     * @return string
+     * @return string '' when not set, or when it is stored encrypted and cannot be decrypted (see unreadable_secrets()).
      */
     public static function secret(): string {
-        return trim((string)get_config(self::COMPONENT, 'secret'));
+        return self::read_secret('secret');
     }
 
     /**
@@ -157,7 +160,76 @@ final class config {
      * @return string
      */
     public static function livekit_secret(): string {
-        return trim((string)get_config(self::COMPONENT, 'livekitsecret'));
+        return self::read_secret('livekitsecret');
+    }
+
+    /**
+     * Read a secret setting. Saved from the settings page it is encrypted with the site's key (\core\encryption); a
+     * plain value is used as it is (one forced in config.php, or one stored before 0.2.4 until the upgrade encrypts it).
+     *
+     * @param string $name 'secret' or 'livekitsecret'.
+     * @return string The secret, trimmed; '' when not set or when it cannot be decrypted.
+     */
+    private static function read_secret(string $name): string {
+        $stored = trim((string)get_config(self::COMPONENT, $name));
+        if (!self::is_encrypted($stored)) {
+            return $stored;
+        }
+        try {
+            return trim(\core\encryption::decrypt($stored));
+        } catch (\moodle_exception $e) {
+            return '';
+        }
+    }
+
+    /**
+     * Whether a stored value is in \core\encryption's form ("sodium:" and base64).
+     *
+     * @param string $stored The stored value.
+     * @return bool
+     */
+    public static function is_encrypted(string $stored): bool {
+        return str_starts_with($stored, \core\encryption::METHOD_SODIUM . ':');
+    }
+
+    /**
+     * The secret settings that are stored encrypted but cannot be decrypted with this site's key (the key file in the
+     * data directory is missing or was replaced): they count as not set until they are entered again.
+     *
+     * @return string[] Setting names, of SECRETS.
+     */
+    public static function unreadable_secrets(): array {
+        $names = [];
+        foreach (self::SECRETS as $name) {
+            $stored = trim((string)get_config(self::COMPONENT, $name));
+            if (self::is_encrypted($stored) && self::read_secret($name) === '') {
+                $names[] = $name;
+            }
+        }
+        return $names;
+    }
+
+    /**
+     * Encrypt the secrets still stored as plain text (the upgrade to 0.2.4). A value forced in config.php is left alone:
+     * it is not in the database.
+     *
+     * @return string[] The names of the settings encrypted.
+     */
+    public static function encrypt_stored_secrets(): array {
+        global $CFG;
+        $done = [];
+        foreach (self::SECRETS as $name) {
+            if (isset($CFG->forced_plugin_settings[self::COMPONENT][$name])) {
+                continue;
+            }
+            $stored = trim((string)get_config(self::COMPONENT, $name));
+            if ($stored === '' || self::is_encrypted($stored)) {
+                continue;
+            }
+            set_config($name, \core\encryption::encrypt($stored), self::COMPONENT);
+            $done[] = $name;
+        }
+        return $done;
     }
 
     /**

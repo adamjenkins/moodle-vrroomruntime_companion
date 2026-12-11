@@ -52,3 +52,10 @@
         display: none;
     }
 }
+
+/* The address settings are 60 characters wide (size="60"): never wider than a phone's screen. */
+#id_s_vrroomruntime_companion_url,
+#id_s_vrroomruntime_companion_serverurl,
+#id_s_vrroomruntime_companion_livekiturl {
+    max-width: 100%;
+}

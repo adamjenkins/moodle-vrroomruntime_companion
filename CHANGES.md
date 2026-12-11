@@ -1,5 +1,15 @@
 # Changes
 
+## Unreleased
+
+- **Secrets stored encrypted.** The companion's shared secret and the LiveKit API secret are now stored encrypted with
+  the site's key, so a copy of the database alone does not give them away. Secrets saved before are encrypted by the
+  upgrade and keep working. If the site's key is lost or replaced, the settings page and the connection test say so,
+  and the secrets must be entered again.
+- **Settings page on a phone.** The address fields no longer make the page wider than the screen.
+- **Connection test.** The "Not run" label is easier to read (dark text on grey), and very long addresses no longer
+  cause a developer warning on the page.
+
 ## 0.2.3 (2026-12-06) — BETA
 
 Needs Moodle 5.3, VR room 0.2.6 (2026120502) or later with its vrroomruntime_builtin 2026120500, and the

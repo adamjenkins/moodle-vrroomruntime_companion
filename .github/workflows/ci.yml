@@ -183,7 +183,40 @@ jobs:
         if: ${{ !cancelled() }}
         run: moodle-plugin-ci phpunit --fail-on-warning
 
-      # No Behat step: the plugin has no .feature files.
+      # The settings page and the connection test page (tests/behat). Behat fails a scenario on a developer debugging
+      # message, so "Too much data passed as arguments to js_call_amd" would fail it.
+      - name: Behat features
+        id: behat
+        if: ${{ !cancelled() }}
+        run: |
+          set -o pipefail
+          moodle-plugin-ci behat --profile chrome --scss-deprecations --tags=@vrroomruntime_companion \
+            2>&1 | tee "${{ runner.temp }}/behat-output.log"
+
+      # Behat exits 0 when a step is pending or undefined (the scenario is skipped and the run stays green). Fail on
+      # those, and on a run that found no scenarios at all.
+      - name: Check for pending or undefined Behat steps
+        if: ${{ !cancelled() && steps.behat.outcome == 'success' }}
+        run: |
+          log="${{ runner.temp }}/behat-output.log"
+          summary=$(grep -E '^[0-9]+ (scenarios?|steps?) \(' "$log" || true)
+          echo "$summary"
+          if [ -z "$summary" ]; then
+            echo "::error::No Behat summary found: no scenarios ran."
+            exit 1
+          fi
+          if echo "$summary" | grep -qE 'pending|undefined'; then
+            awk '/^--- (Pending|Undefined) steps:/ { p = 1 } /^[0-9]+ scenarios? \(/ { p = 0 } p' "$log"
+            echo "::error::Behat reported pending or undefined steps."
+            exit 1
+          fi
+
+      - name: Upload Behat Faildump
+        if: ${{ failure() && steps.behat.outcome == 'failure' }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: Behat Faildump (${{ matrix.moodle-branch }}, PHP ${{ matrix.php }}, ${{ matrix.database }})
+          path: ${{ github.workspace }}/moodledata/behat_dump
 
       - name: Mark cancelled jobs as failed.
         if: ${{ cancelled() }}
