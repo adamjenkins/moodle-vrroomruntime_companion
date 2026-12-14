@@ -174,6 +174,15 @@ const defaultPeers = (cmid, peerids) => Promise.resolve(
     Ajax.call([{methodname: PEERS_METHOD, args: {cmid: cmid, peerids: peerids}}], true, true, false, REQUEST_TIMEOUT)[0]
 );
 
+/**
+ * A function given in the options, or the default.
+ *
+ * @param {*} given
+ * @param {Function} fallback
+ * @returns {Function}
+ */
+const functionOr = (given, fallback) => (typeof given === 'function' ? given : fallback);
+
 /** Web service that records a presence receipt of the companion (present1) in the student's attempt. */
 const PRESENT_METHOD = 'vrroomruntime_companion_present';
 
@@ -483,7 +492,7 @@ class CompanionTransport extends Transport {
         this.call = typeof options.call === 'function' ? options.call : defaultCall;
         this.voicecheck = typeof options.voicecheck === 'function' ? options.voicecheck : defaultVoiceCheck;
         this.peersCall = typeof options.peers === 'function' ? options.peers : defaultPeers;
-        this.presentCall = typeof options.present === 'function' ? options.present : defaultPresent;
+        this.presentCall = functionOr(options.present, defaultPresent);
         this.store = options.store !== undefined ? options.store : sessionStore();
         const pagesesskey = typeof M !== 'undefined' && M.cfg && M.cfg.sesskey ? String(M.cfg.sesskey) : '';
         this.sesskey = options.sesskey !== undefined ? String(options.sesskey) : pagesesskey;
@@ -1140,7 +1149,7 @@ class CompanionTransport extends Transport {
     }
 
     /**
-     * present1: hand a presence receipt from the companion to Moodle, which checks it and records the student's
+     * Feature present1: hand a presence receipt from the companion to Moodle, which checks it and records the student's
      * presence in their attempt. Only for a student's attempt (a teacher's preview has none) and only when the
      * companion announced the feature. Failures are quiet: the next receipt comes in 30 s.
      *

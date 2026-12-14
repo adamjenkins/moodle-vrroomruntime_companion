@@ -97,7 +97,7 @@ class present extends external_api {
         );
 
         [$cm, $context, $vrroom] = builtin_access::load_by_cmid((int)$params['cmid']);
-        // This is require_login($course, false, $cm) for a web service (external_api::validate_context()).
+        // The web service form of a course module login check (external_api::validate_context()).
         self::validate_context($context);
         require_capability('mod/vrroom:view', $context);
         if (!access::is_available($vrroom)) {
@@ -176,7 +176,7 @@ class present extends external_api {
         if ($secret === '' || $receipt === '' || strlen($receipt) > self::MAX_RECEIPT) {
             throw new \moodle_exception('errorpresencereceipt', config::COMPONENT);
         }
-        // php-jwt's leeway is a static of the library: set it for this call only.
+        // The leeway of php-jwt is a static of the library: set it for this call only.
         $leeway = JWT::$leeway;
         JWT::$leeway = self::LEEWAY;
         try {
