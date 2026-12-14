@@ -47,6 +47,11 @@
  * that the student was in that room. Presence rests on the companion's signature, never on this browser's say-so, so a
  * failed call is only logged at debug level.
  *
+ * House rules' let-throughs (feature 'rule1', opt-in per session the same way, claim rules: true): a companion that
+ * knows them lists 'rule1' in this session's welcome and relays a let-through only to the one person it names, so a
+ * student at a role-play place lets someone through in a companion room as in a mesh room. With an older companion
+ * hasFeature('rule1') is false and the person menu offers no let-through.
+ *
  * @module     vrroomruntime_companion/transport_companion
  * @copyright  2026 Boban Blagojevic
  * @copyright  2026 Adam Jenkins <adam@wisecat.net>

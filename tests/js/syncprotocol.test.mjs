@@ -282,9 +282,9 @@ test('welcome features: kept, cleaned, optional', () => {
     assert.deepEqual(parseFeatures(['x'.repeat(33)]), []);
 });
 
-test('welcome features: the 17 of a companion with present1 are all kept', () => {
+test('welcome features: the 18 of a companion with present1 and rule1 are all kept', () => {
     const features = ['hands1', 'seats1', 'slides1', 'actors1', 'exhibit1', 'floor1', 'dance1', 'goal1', 'world1', 'fly1',
-        'poke1', 'follow1', 'message1', 'moderate1', 'onetoone1', 'group1', 'present1'];
+        'poke1', 'follow1', 'message1', 'moderate1', 'onetoone1', 'group1', 'present1', 'rule1'];
     assert.deepEqual(roundtrip(welcome({features: features})).features, features);
 });
 

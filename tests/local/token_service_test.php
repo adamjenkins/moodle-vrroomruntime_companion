@@ -152,6 +152,25 @@ final class token_service_test extends \advanced_testcase {
         );
         $claims = (array)JWT::decode($receipts['token'], new Key(self::SECRET, 'HS256'));
         $this->assertTrue($claims['receipts']);
+        $this->assertArrayNotHasKey('rules', $claims);
+
+        // Let-throughs (rule1) likewise: only when asked for.
+        $rules = token_service::sync_token(
+            self::PEER,
+            self::ROOM,
+            'Sam Student',
+            'attempt',
+            30,
+            self::NOW,
+            false,
+            false,
+            null,
+            false,
+            true
+        );
+        $claims = (array)JWT::decode($rules['token'], new Key(self::SECRET, 'HS256'));
+        $this->assertTrue($claims['rules']);
+        $this->assertArrayNotHasKey('receipts', $claims);
         $this->assertSame(
             ['teachermute' => true, 'onetoone' => false],
             peers::settings((object)['teachermute' => '1', 'onetoone' => '0'])

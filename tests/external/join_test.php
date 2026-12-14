@@ -81,6 +81,8 @@ final class join_test extends \advanced_testcase {
         $this->assertArrayNotHasKey('moderate', $claims);
         // This client forwards presence receipts, so its join token asks the companion for them (present1).
         $this->assertTrue($claims['receipts']);
+        // And it relays house rules' let-throughs, so it asks for rule1 too.
+        $this->assertTrue($claims['rules']);
 
         $this->assertTrue($result['voice']['available']);
         $this->assertSame('wss://livekit.example.org', $result['voice']['url']);

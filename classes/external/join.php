@@ -105,6 +105,8 @@ class join extends external_api {
             $moderate,
             peers::settings($vrroom),
             // This client forwards presence receipts (present1) to vrroomruntime_companion_present: ask for them.
+            true,
+            // This client relays house rules' let-throughs (rule1), as the built-in mesh does: ask for them.
             true
         );
 

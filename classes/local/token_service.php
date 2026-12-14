@@ -109,6 +109,9 @@ final class token_service {
      * @param bool $receipts Ask the companion for presence receipts (present1): signed as the claim receipts, true, which
      *     tells VR Companion that this browser takes them (vrroomruntime_companion_present); only then does it announce
      *     present1 to this session and send it receipts. Left out when false (an older client, no receipts).
+     * @param bool $rules Ask the companion for house rules' let-throughs (rule1): signed as the claim rules, true; only
+     *     then does it announce rule1 to this session and relay its let-throughs, each to the one person it names. Left
+     *     out when false (an older client keeps the features it knew: 0.2.4 and older accept at most 16).
      * @return array{token: string, expires: int}
      */
     public static function sync_token(
@@ -121,7 +124,8 @@ final class token_service {
         bool $present = false,
         bool $moderate = false,
         ?array $settings = null,
-        bool $receipts = false
+        bool $receipts = false,
+        bool $rules = false
     ): array {
         self::require_configured();
         $now = $now ?? time();
@@ -156,6 +160,9 @@ final class token_service {
         }
         if ($receipts) {
             $payload['receipts'] = true;
+        }
+        if ($rules) {
+            $payload['rules'] = true;
         }
         return ['token' => JWT::encode($payload, config::secret(), self::ALG), 'expires' => $expires];
     }
