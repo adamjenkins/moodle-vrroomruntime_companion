@@ -368,7 +368,8 @@ final class present_test extends \advanced_testcase {
      * @return string
      */
     private function receipt(int $userid, int $vrroomid, int $groupid, array $changes = []): string {
-        return $this->sign($this->claims($userid, $vrroomid, $groupid, $changes));
+        // The claims as they are: a claim changed to null is left out, not given its default again by sign().
+        return JWT::encode($this->claims($userid, $vrroomid, $groupid, $changes), self::SECRET, 'HS256');
     }
 
     /**
