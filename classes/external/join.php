@@ -103,7 +103,9 @@ class join extends external_api {
             null,
             $present,
             $moderate,
-            peers::settings($vrroom)
+            peers::settings($vrroom),
+            // This client forwards presence receipts (present1) to vrroomruntime_companion_present: ask for them.
+            true
         );
 
         $voice = ['available' => false, 'url' => '', 'token' => '', 'expires' => 0];

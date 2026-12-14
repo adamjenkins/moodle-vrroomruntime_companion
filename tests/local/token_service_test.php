@@ -135,6 +135,23 @@ final class token_service_test extends \advanced_testcase {
         $this->assertArrayNotHasKey('teachermute', $claims);
         $this->assertArrayNotHasKey('onetoone', $claims);
         $this->assertSame(['teachermute' => false, 'onetoone' => true], peers::settings((object)[]));
+
+        // Presence receipts (present1) are asked for only when the caller says so (the join service does); the student's
+        // claims above have none.
+        $receipts = token_service::sync_token(
+            self::PEER,
+            self::ROOM,
+            'Sam Student',
+            'attempt',
+            30,
+            self::NOW,
+            false,
+            false,
+            null,
+            true
+        );
+        $claims = (array)JWT::decode($receipts['token'], new Key(self::SECRET, 'HS256'));
+        $this->assertTrue($claims['receipts']);
         $this->assertSame(
             ['teachermute' => true, 'onetoone' => false],
             peers::settings((object)['teachermute' => '1', 'onetoone' => '0'])

@@ -39,6 +39,14 @@
  * when the voice server cannot be reached (so the microphone reaches nobody), and the features the
  * companion announced (e.g. 'hands1') are in capabilities, joinInfo() and hasFeature().
  *
+ * Presence (feature 'present1', opt-in per session): every join token asks for presence receipts (claim receipts:
+ * true, vrroomruntime_companion_join); a companion that knows them lists 'present1' in this session's welcome and sends
+ * a student's browser a receipt every 30 s, signed with the shared secret. An older companion lists nothing new and
+ * sends none. The transport hands each one to Moodle (web service
+ * vrroomruntime_companion_present) with the activity and attempt it joined with; Moodle checks the receipt and records
+ * that the student was in that room. Presence rests on the companion's signature, never on this browser's say-so, so a
+ * failed call is only logged at debug level.
+ *
  * @module     vrroomruntime_companion/transport_companion
  * @copyright  2026 Boban Blagojevic
  * @copyright  2026 Adam Jenkins <adam@wisecat.net>
@@ -164,6 +172,23 @@ const PEERS_MAX = 200;
  */
 const defaultPeers = (cmid, peerids) => Promise.resolve(
     Ajax.call([{methodname: PEERS_METHOD, args: {cmid: cmid, peerids: peerids}}], true, true, false, REQUEST_TIMEOUT)[0]
+);
+
+/** Web service that records a presence receipt of the companion (present1) in the student's attempt. */
+const PRESENT_METHOD = 'vrroomruntime_companion_present';
+
+/** The companion feature of presence receipts. */
+const PRESENT_FEATURE = 'present1';
+
+/**
+ * The default presence service call. It does not extend the Moodle session: receipts come every 30 s whether the
+ * student does anything or not.
+ *
+ * @param {{cmid: number, attemptid: number, receipt: string}} args
+ * @returns {Promise<Object>} {recorded}
+ */
+const defaultPresent = (args) => Promise.resolve(
+    Ajax.call([{methodname: PRESENT_METHOD, args: args}], true, true, true, REQUEST_TIMEOUT)[0]
 );
 
 /** Web service of the students' voice check (a LiveKit test token, once per Moodle session). */
@@ -446,8 +471,8 @@ class CompanionTransport extends Transport {
      * Constructor.
      *
      * @param {Object} liveconfig The launch config live block.
-     * @param {Object} options {WebSocket?: constructor, Room?: constructor, call?: Function, fetch?: Function}
-     *     (tests).
+     * @param {Object} options {WebSocket?: constructor, Room?: constructor, call?: Function, fetch?: Function,
+     *     present?: Function} (tests).
      */
     constructor(liveconfig, options) {
         super();
@@ -458,6 +483,7 @@ class CompanionTransport extends Transport {
         this.call = typeof options.call === 'function' ? options.call : defaultCall;
         this.voicecheck = typeof options.voicecheck === 'function' ? options.voicecheck : defaultVoiceCheck;
         this.peersCall = typeof options.peers === 'function' ? options.peers : defaultPeers;
+        this.presentCall = typeof options.present === 'function' ? options.present : defaultPresent;
         this.store = options.store !== undefined ? options.store : sessionStore();
         const pagesesskey = typeof M !== 'undefined' && M.cfg && M.cfg.sesskey ? String(M.cfg.sesskey) : '';
         this.sesskey = options.sesskey !== undefined ? String(options.sesskey) : pagesesskey;
@@ -1105,9 +1131,32 @@ class CompanionTransport extends Transport {
                     this.pongtimer = null;
                 }
                 break;
+            case 'present':
+                this.forwardPresence(frame.receipt);
+                break;
             default:
                 break;
         }
+    }
+
+    /**
+     * present1: hand a presence receipt from the companion to Moodle, which checks it and records the student's
+     * presence in their attempt. Only for a student's attempt (a teacher's preview has none) and only when the
+     * companion announced the feature. Failures are quiet: the next receipt comes in 30 s.
+     *
+     * @param {string} receipt The receipt, as the companion signed it.
+     * @returns {Promise<void>}
+     */
+    forwardPresence(receipt) {
+        const attemptid = Number(this.config.attemptid) || 0;
+        if (!this.hasFeature(PRESENT_FEATURE) || attemptid <= 0 || (this.result && this.result.kind !== 'attempt')) {
+            return Promise.resolve();
+        }
+        const args = {cmid: Number(this.config.cmid) || 0, attemptid: attemptid, receipt: String(receipt)};
+        return Promise.resolve().then(() => this.presentCall(args)).then(() => undefined, (error) => {
+            Log.debug(LOGPREFIX + 'presence not recorded');
+            Log.debug(error);
+        });
     }
 
     /**

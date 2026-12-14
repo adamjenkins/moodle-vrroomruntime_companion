@@ -19,6 +19,7 @@
  *
  * The join service writes nothing except the pseudonym salt on its first use, so it is a read
  * service. It is not a read-only-session service: the default group lookup may write $SESSION.
+ * The present service writes a presence row into the caller's own attempt (mod_vrroom), so it is a write service.
  *
  * @package    vrroomruntime_companion
  * @copyright  2026 Adam Jenkins <adam@wisecat.net>
@@ -41,6 +42,15 @@ $functions = [
             . 'canmessage and messageurl.',
         'type' => 'read',
         'ajax' => true,
+        'capabilities' => 'mod/vrroom:view',
+    ],
+    'vrroomruntime_companion_present' => [
+        'classname' => \vrroomruntime_companion\external\present::class,
+        'description' => 'Record the caller\'s presence in a companion live room from a receipt the companion service signed '
+            . '(present1): only for the caller\'s own peer, a room they may join now and their own attempt in progress.',
+        'type' => 'write',
+        'ajax' => true,
+        'loginrequired' => true,
         'capabilities' => 'mod/vrroom:view',
     ],
     'vrroomruntime_companion_voicecheck' => [

@@ -101,6 +101,15 @@ pseudonymous ids. A teacher's mute is enforced by the voice server when the comp
 LiveKit admin settings (the test page says which); one-to-one and group talks are enforced by the voice
 server's subscription permissions.
 
+**Presence.** Every join token asks the companion for presence receipts (claim `receipts: true`). A companion whose
+room service knows them lists `present1` in that browser's own welcome (not in its health answer or the connection
+test) and gives each student's browser a presence receipt every 30 s, signed with the shared secret. The browser passes it to `vrroomruntime_companion_present`, which records
+in the student's attempt (mod_vrroom's presence record) that they were in that live room at that time. Moodle takes a
+receipt only when it is signed with this site's secret, meant for Moodle, at most 120 s long and current; names the
+caller's own peer id in this activity and a room of it the caller may join now (the join service's checks: their
+group's room); and comes with the caller's own attempt in progress there. Each receipt is taken once. Presence never
+rests on the browser's say-so. An older companion sends no receipts and an older mod_vrroom records none.
+
 ## How it works
 
 - A teacher chooses the run mode **Companion service** for an activity and turns on **Live mode**

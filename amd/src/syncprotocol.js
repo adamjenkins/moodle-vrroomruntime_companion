@@ -19,7 +19,8 @@
  *
  * Every frame is one JSON object with a type 't'. Client frames: hello {token}, auth {token},
  * pose {d}, state {d, to?}, ping {n}, leave. Server frames: welcome (with an optional list of
- * feature names, such as 'hands1'), join, leave, poses, state, authok, pong, error. Pose and state
+ * feature names, such as 'hands1'), join, leave, poses, state, authok, pong, error, and present {receipt} (feature
+ * 'present1': a presence receipt signed by the server, for Moodle; this module only checks its shape). Pose and state
  * payloads ('d') are strings of the Phase 3 codec (vrroomruntime_builtin/live/codec); this module
  * does not decode them.
  *
@@ -78,11 +79,21 @@ const MAX_NAME = 100;
 /** Largest integer of the protocol (ping counter, room size bound). */
 const MAX_INT = 2147483647;
 
-/** Largest number of feature names in a welcome frame. */
-const MAX_FEATURES = 16;
+/**
+ * Largest number of feature names in a welcome frame. vrroom-sync lists 16 to everyone, and 17 (present1) only to a
+ * session whose join token asked for presence receipts; this limit leaves room for more (0.2.4 and older allowed 16
+ * and refused the whole welcome above it).
+ */
+const MAX_FEATURES = 64;
 
 /** Pattern of a feature name (for example 'hands1'). */
 const FEATURE_PATTERN = /^[a-z][a-z0-9]{0,31}$/;
+
+/** Largest presence receipt, in characters (one is about 350; Moodle refuses one over 2048). */
+const MAX_RECEIPT = 2048;
+
+/** Shape of a presence receipt: a JWT, three base64url parts. */
+const RECEIPT_PATTERN = /^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/;
 
 /** Peer kinds. */
 const KINDS = Object.freeze(['attempt', 'preview']);
@@ -319,6 +330,8 @@ const PARSERS = {
     authok: (frame) => (isInt(frame.exp, 0, Number.MAX_SAFE_INTEGER) ? {t: 'authok', exp: frame.exp} : null),
     pong: (frame) => (isInt(frame.n, 0, MAX_INT) ? {t: 'pong', n: frame.n} : null),
     error: (frame) => (ERROR_CODES.indexOf(frame.code) === -1 ? null : {t: 'error', code: frame.code}),
+    present: (frame) => (typeof frame.receipt === 'string' && frame.receipt.length <= MAX_RECEIPT
+        && RECEIPT_PATTERN.test(frame.receipt) ? {t: 'present', receipt: frame.receipt} : null),
 };
 
 /**

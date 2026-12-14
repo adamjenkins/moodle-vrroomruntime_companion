@@ -277,9 +277,23 @@ test('welcome features: kept, cleaned, optional', () => {
         ['hands1', 'video2']);
     assert.equal(roundtrip(welcome({features: 'hands1'})), null);
     assert.equal(roundtrip(welcome({features: null})), null);
-    assert.equal(roundtrip(welcome({features: Array(17).fill('a')})), null);
+    assert.equal(roundtrip(welcome({features: Array(65).fill('a')})), null);
     assert.deepEqual(parseFeatures(undefined), []);
     assert.deepEqual(parseFeatures(['x'.repeat(33)]), []);
+});
+
+test('welcome features: the 17 of a companion with present1 are all kept', () => {
+    const features = ['hands1', 'seats1', 'slides1', 'actors1', 'exhibit1', 'floor1', 'dance1', 'goal1', 'world1', 'fly1',
+        'poke1', 'follow1', 'message1', 'moderate1', 'onetoone1', 'group1', 'present1'];
+    assert.deepEqual(roundtrip(welcome({features: features})).features, features);
+});
+
+test('present frames: a receipt of JWT shape is kept, anything else refused', () => {
+    const receipt = 'eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJ4In0.abc_DEF-123';
+    assert.deepEqual(roundtrip({t: 'present', receipt: receipt, extra: 1}), {t: 'present', receipt: receipt});
+    for (const bad of [undefined, null, 7, '', 'a.b', 'a.b.c.d', 'a.b.c<', 'a.' + 'b'.repeat(2048) + '.c']) {
+        assert.equal(roundtrip({t: 'present', receipt: bad}), null, String(bad).slice(0, 20));
+    }
 });
 
 test('protocolCloseAction gives up after the limit, resets on a long session or another close', () => {

@@ -106,6 +106,9 @@ final class token_service {
      * @param array|null $settings The activity's person-menu settings, ['teachermute' => bool, 'onetoone' => bool]
      *     (peers::settings()): signed as the claim teachermute: true when moderators may mute moderators, and onetoone:
      *     false when one-to-one talks are off; each left out at its default (off, on). Null: the defaults.
+     * @param bool $receipts Ask the companion for presence receipts (present1): signed as the claim receipts, true, which
+     *     tells VR Companion that this browser takes them (vrroomruntime_companion_present); only then does it announce
+     *     present1 to this session and send it receipts. Left out when false (an older client, no receipts).
      * @return array{token: string, expires: int}
      */
     public static function sync_token(
@@ -117,7 +120,8 @@ final class token_service {
         ?int $now = null,
         bool $present = false,
         bool $moderate = false,
-        ?array $settings = null
+        ?array $settings = null,
+        bool $receipts = false
     ): array {
         self::require_configured();
         $now = $now ?? time();
@@ -149,6 +153,9 @@ final class token_service {
         }
         if (isset($settings['onetoone']) && !$settings['onetoone']) {
             $payload['onetoone'] = false;
+        }
+        if ($receipts) {
+            $payload['receipts'] = true;
         }
         return ['token' => JWT::encode($payload, config::secret(), self::ALG), 'expires' => $expires];
     }

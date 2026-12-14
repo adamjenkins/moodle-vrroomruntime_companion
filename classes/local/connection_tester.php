@@ -66,6 +66,9 @@ final class connection_tester {
     /** @var string Pattern of a feature name the companion announces. */
     private const FEATURE_PATTERN = '/^[a-z][a-z0-9]{0,31}$/';
 
+    /** @var int Most feature names read from an answer (vrroom-sync lists 16 today; room for more, was 16). */
+    private const MAX_FEATURES = 64;
+
     /** @var string[] Reasons a companion gives for a refused connection (vrroom-sync diagnostics.js), in display order. */
     public const REFUSAL_REASONS = ['signature', 'issuer', 'origin', 'expired', 'times', 'full', 'busy', 'malformed',
         'protocol', 'shape', 'purpose', 'claims', 'subprotocol', 'removed', 'other'];
@@ -390,7 +393,7 @@ final class connection_tester {
      * @return string[]
      */
     public static function features($value): array {
-        if (!is_array($value) || count($value) > 16) {
+        if (!is_array($value) || count($value) > self::MAX_FEATURES) {
             return [];
         }
         $features = [];
