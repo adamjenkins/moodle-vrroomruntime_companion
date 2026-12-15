@@ -3,6 +3,34 @@
 All notable changes to this plugin are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.2.5] - 2026-12-15
+
+Requires Moodle 5.3, VR room 0.2.6 (`mod_vrroom` 2026120502) or later and `vrroomruntime_builtin` 2026120500 (composer:
+`adamjenkins/moodle-mod_vrroom` `^0.2.6`), and the vrroom-companion stack 0.2.2 or later, unchanged. Presence and
+let-throughs need VR room 0.2.8 and the stack 0.2.3; with older ones they stay off. No issue reports went into this
+release.
+
+### Added
+
+- Presence receipts (feature `present1`): every join token carries the claim `receipts: true`; the browser
+  (`transport_companion`) passes each receipt the companion sends to the new web service
+  `vrroomruntime_companion_present` (`classes/external/present.php`, a write service with `mod/vrroom:view`). The
+  service checks the receipt is HS256 signed with the shared secret, has audience `vrroom-moodle` and purpose `present`,
+  lasts at most 120 s and is current. It must name the caller's own peer id and a room of this activity the caller may
+  join now (the join service's access checks), and come with the caller's own attempt in progress in this activity.
+  Each receipt is recorded once through `\mod_vrroom\local\live\presence`; a mod_vrroom without that class records
+  nothing. New strings `errorpresenceattempt`, `errorpresencepeer`, `errorpresencereceipt`, `errorpresenceroom`.
+  Tests: `tests/external/present_test.php` (including a cross-course receipt and another activity's attempt),
+  `tests/local/token_service_test.php`, `tests/external/join_test.php`.
+- House rules' let-throughs (feature `rule1`): every join token carries the claim `rules: true`. A companion that knows
+  them lists `rule1` in that session's welcome, and `transport_companion` relays each let-through to the one person it
+  names. An older companion lists nothing new (`hasFeature('rule1')` false). Test: `tests/js/syncprotocol.test.mjs`.
+
+### Fixed
+
+- The refusal tests sign a receipt without a claim really without it: `sign()` had put the default back, so the
+  receipts meant to have no expiry or no audience were valid.
+
 ## [0.2.4] - 2026-12-11
 
 Requires Moodle 5.3, VR room 0.2.6 (`mod_vrroom` 2026120502) or later and `vrroomruntime_builtin` 2026120500 (composer:
