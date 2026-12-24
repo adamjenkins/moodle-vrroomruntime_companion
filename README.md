@@ -15,11 +15,15 @@ service stores nothing and grades nothing.
 
 - Moodle 5.3 (`$plugin->requires` 5.3.0, `$plugin->supported = [503, 503]`). Moodle 5.2 is not supported since 0.2.3.
 - `mod_vrroom` version 2026120502 or later, with its built-in run mode `vrroomruntime_builtin` 2026120500 or later.
-- The **vrroom-companion** stack (separate repository), 0.2.2 or later: 0.2.3's person menu needs its room
-  service's features fly1, poke1, follow1, message1, moderate1, onetoone1 and group1; 0.2.1 or later for every live room check: the
-  `vrroom-sync` room service and, for voice, a LiveKit server. An older stack works, but the live room
-  check then cannot tell whether it accepts this site's address or how many people it allows per room. Its README explains the installation with rootless Podman (Quadlet units or
-  `podman compose`) or Docker, and the reverse proxy for TLS.
+- The **vrroom-companion** stack (separate repository): the `vrroom-sync` room service and, for voice, a LiveKit
+  server. Its README explains the installation with rootless Podman (Quadlet units or `podman compose`) or Docker, and
+  the reverse proxy for TLS.
+
+  | Stack | Adds |
+  |---|---|
+  | 0.2.2 | The least this plugin asks for: the person menu and every live room check |
+  | 0.2.3 | Presence, and house rules' let-throughs |
+  | 0.2.4 | Building molecules together in VR Makerspace (`mod_vrmakerspace`) over the companion |
 - HTTPS for the companion and LiveKit addresses in production (browsers allow the microphone only
   on secure pages, and a page served over HTTPS can only open secure WebSockets).
 

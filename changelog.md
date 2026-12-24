@@ -3,6 +3,28 @@
 All notable changes to this plugin are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.2.6] - 2026-12-24
+
+Requires Moodle 5.3, VR room 0.2.6 (`mod_vrroom` 2026120502) or later and `vrroomruntime_builtin` 2026120500 (composer:
+`adamjenkins/moodle-mod_vrroom` `^0.2.6`), and the vrroom-companion stack 0.2.2 or later, unchanged. Building molecules
+together in VR Makerspace over the companion needs the stack 0.2.4. No issue reports went into this release.
+
+### Fixed
+
+- `vrroomruntime_companion_peers` refuses with `errorlivedisabled` when live mode is off or the companion is not set up,
+  as the join, presence and voice check services do. Test: `tests/external/peers_test.php`.
+- `present::statement_id()` is made from a receipt's header and payload, so a receipt counts once however its signature
+  is written. Test: `tests/external/present_test.php`.
+
+### Changed
+
+- The connection test page is rendered by `classes/output/testconnection_page.php` and `templates/testconnection.mustache`
+  instead of `html_writer` calls in `testconnection.php`; the warning above a secret that cannot be read is
+  `templates/unreadablesecret.mustache`. Test: `tests/output/testconnection_page_test.php`.
+- The connection test page shows titles, results and buttons only; the string `testintro` is gone.
+- README: the vrroom-companion version each feature needs.
+- Comments no longer refer to internal documents.
+
 ## [0.2.5] - 2026-12-15
 
 Requires Moodle 5.3, VR room 0.2.6 (`mod_vrroom` 2026120502) or later and `vrroomruntime_builtin` 2026120500 (composer:
@@ -93,7 +115,7 @@ follow1, message1, moderate1, onetoone1, group1). `$plugin->version` 2026120600,
 
 ### Changed
 - Moodle 5.3 only: `$plugin->requires` 2026100500 (5.3.0), `$plugin->supported` [503, 503]; composer
-  `moodle/moodle` >=5.3 <5.4; camp listing. Moodle 5.2 is dropped (owner, 2026-12-05).
+  `moodle/moodle` >=5.3 <5.4; camp listing. Moodle 5.2 is dropped.
 
 - `tools/build-livekit.sh` drops the bundled packages' own `eslint-disable`/`eslint-enable` comments (reported as
   unused under the file's first-line disable) and fails if any remain; `tests/js/livekitbundle.test.mjs` checks the

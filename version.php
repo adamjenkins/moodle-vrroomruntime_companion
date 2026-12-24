@@ -25,10 +25,10 @@
 defined('MOODLE_INTERNAL') || die();
 
 $plugin->component = 'vrroomruntime_companion';
-$plugin->version = 2026121500;
-$plugin->release = '0.2.5';
+$plugin->version = 2026122400;
+$plugin->release = '0.2.6';
 $plugin->maturity = MATURITY_BETA;
-// Moodle 5.3.0 (the v5.3.0 tag's public/version.php: 2026100500.00). Moodle 5.3 only (owner, 2026-12-05).
+// Moodle 5.3.0 (the v5.3.0 tag's public/version.php: 2026100500.00). Moodle 5.3 only.
 $plugin->requires = 2026100500;
 $plugin->supported = [503, 503];
 // Needs mod_vrroom 2026120502 (the person menu: base::user_of_peer(), mod/vrroom:moderate, vrroom.teachermute and
