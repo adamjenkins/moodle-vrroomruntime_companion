@@ -292,13 +292,19 @@ final class present_test extends \advanced_testcase {
     }
 
     /**
-     * Statement ids are uuid-shaped, the same for the same receipt and different for another.
+     * Statement ids are uuid-shaped, the same for the same receipt however its signature is written, and different for
+     * another.
      */
     public function test_statement_id(): void {
         $id = present::statement_id('a.b.c');
         $this->assertMatchesRegularExpression('/^[0-9a-f]{8}-[0-9a-f]{4}-5[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/', $id);
         $this->assertSame($id, present::statement_id('a.b.c'));
-        $this->assertNotSame($id, present::statement_id('a.b.d'));
+        $this->assertNotSame($id, present::statement_id('a.d.c'));
+
+        // The library takes a signature with padding too: it is the same receipt.
+        $receipt = $this->receipt(2, 1, 0);
+        $this->assertEquals(present::decode($receipt), present::decode($receipt . '='));
+        $this->assertSame(present::statement_id($receipt), present::statement_id($receipt . '='));
     }
 
     /**

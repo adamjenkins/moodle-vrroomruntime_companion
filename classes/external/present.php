@@ -231,14 +231,16 @@ class present extends external_api {
     }
 
     /**
-     * The statement id of the presence row of a receipt: uuid-shaped, from a SHA-1 of the receipt, so that one receipt
-     * is taken once (vrroom_events.statementid is unique).
+     * The statement id of the presence row of a receipt: uuid-shaped, from a SHA-1 of what the receipt says (its header
+     * and payload, not its signature, which can be written in more than one way), so that one receipt is taken once
+     * (vrroom_events.statementid is unique).
      *
      * @param string $receipt The receipt.
      * @return string Lowercase uuid (version 5 layout).
      */
     public static function statement_id(string $receipt): string {
-        $hash = sha1('vrroomruntime_companion/present|' . $receipt);
+        $signed = substr($receipt, 0, (int)strrpos($receipt, '.'));
+        $hash = sha1('vrroomruntime_companion/present|' . $signed);
         $hash[12] = '5';
         $hash[16] = dechex((hexdec($hash[16]) & 0x3) | 0x8);
         return substr($hash, 0, 8) . '-' . substr($hash, 8, 4) . '-' . substr($hash, 12, 4) . '-'
