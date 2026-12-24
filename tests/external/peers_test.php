@@ -105,7 +105,7 @@ final class peers_test extends \advanced_testcase {
     /**
      * How each person looks (mod_vrroom's avatar_appearance listeners, such as local_vravatar) comes with the details,
      * as on the mesh's roster, so the browser dresses their avatars; nobody the listeners leave out, and no listener,
-     * means '' (today's look). Without it every companion avatar was a plain mannequin (VRRoom's run, 2026-12-05).
+     * means '' (today's look). Without it every companion avatar was a plain mannequin.
      */
     public function test_details_look(): void {
         \mod_vrroom\tests\hook\avatar_appearance_callbacks::install();
@@ -193,6 +193,31 @@ final class peers_test extends \advanced_testcase {
         $this->setUser($this->getDataGenerator()->create_user());
         $this->expectException(\require_login_exception::class);
         peers::execute($cmid, [config::peer_id((int)$student->id, (int)$vrroom->id)]);
+    }
+
+    /**
+     * With live mode off, or the companion not set up, nothing is answered, as in the join service.
+     */
+    public function test_live_off_refused(): void {
+        global $DB;
+        [$cmid, $course, $vrroom] = $this->create_activity();
+        $student = $this->getDataGenerator()->create_and_enrol($course, 'student');
+        $this->setUser($student);
+        $ids = [config::peer_id((int)$student->id, (int)$vrroom->id)];
+        $refused = function () use ($cmid, $ids): string {
+            try {
+                peers::execute($cmid, $ids);
+                return '';
+            } catch (\moodle_exception $e) {
+                return $e->errorcode;
+            }
+        };
+        $this->assertSame('', $refused());
+        $DB->set_field('vrroom', 'livemode', 0, ['id' => $vrroom->id]);
+        $this->assertSame('errorlivedisabled', $refused());
+        $DB->set_field('vrroom', 'livemode', 1, ['id' => $vrroom->id]);
+        set_config('url', '', config::COMPONENT);
+        $this->assertSame('errorlivedisabled', $refused());
     }
 
     /**

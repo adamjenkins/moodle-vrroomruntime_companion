@@ -22,6 +22,8 @@ use core_external\external_multiple_structure;
 use core_external\external_single_structure;
 use core_external\external_value;
 use vrroomruntime_builtin\local\live\access as builtin_access;
+use vrroomruntime_companion\local\access;
+use vrroomruntime_companion\local\config;
 use vrroomruntime_companion\local\peers as people;
 
 /**
@@ -56,6 +58,7 @@ class peers extends external_api {
      * @param int $cmid The activity.
      * @param string[] $peerids The people.
      * @return array[]
+     * @throws \moodle_exception errorlivedisabled when the activity has no companion live rooms
      */
     public static function execute(int $cmid, array $peerids): array {
         global $USER;
@@ -63,6 +66,9 @@ class peers extends external_api {
         [, $context, $vrroom] = builtin_access::load_by_cmid((int)$params['cmid']);
         self::validate_context($context);
         require_capability('mod/vrroom:view', $context);
+        if (!access::is_available($vrroom)) {
+            throw new \moodle_exception('errorlivedisabled', config::COMPONENT);
+        }
         $ids = array_values(array_unique(array_filter($params['peerids'], fn($id) => preg_match('/^[0-9a-f]{32}$/', $id))));
         if (count($ids) > self::MAX) {
             throw new \invalid_parameter_exception('At most ' . self::MAX . ' peer ids.');
