@@ -117,6 +117,8 @@ class testconnection_page implements named_templatable, renderable {
             $summary = connection_tester::refused_summary($this->service['refused'] ?? null);
             $refused = [
                 'text' => $summary['text'],
+                // Some were refused: they may be another site's.
+                'counted' => ($this->service['refused']['total'] ?? 0) > 0,
                 'hasfix' => (bool)$summary['fix'],
                 'fix' => array_values($summary['fix']),
             ];

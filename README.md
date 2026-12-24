@@ -100,8 +100,8 @@ says that voice will not reach them there. Moodle gives a person at most 3 such 
 
 **Person menu.** In a live room, clicking a person opens VR room's person menu. In companion rooms
 Moodle answers each browser's questions about the others (may they moderate, did you block them,
-can you message them) through `vrroomruntime_companion_peers`; the companion service sees only
-pseudonymous ids. A teacher's mute is enforced by the voice server when the companion has its
+can you message them) through `vrroomruntime_companion_peers`; the companion service gets no Moodle
+ids and none of these answers. A teacher's mute is enforced by the voice server when the companion has its
 LiveKit admin settings (the test page says which); one-to-one and group talks are enforced by the voice
 server's subscription permissions.
 
@@ -124,9 +124,9 @@ rests on the browser's say-so. An older companion sends no receipts and an older
   membership in group mode) and signs a token valid for five minutes. The browser renews it every
   four minutes through Moodle, which repeats every check, so someone who loses access (attempt
   finished, removed from the group, live mode turned off) leaves the room within five minutes.
-- The token names the person by a pseudonymous peer id and the room by a pseudonymous room id:
-  both are HMACs over a random value kept in this site's configuration, so the companion service
-  and LiveKit never learn user, activity or group ids.
+- The token holds a peer id for the person and a room id, both HMACs over a random value kept in this
+  site's configuration, and the person's full name, which the others see. The companion service and
+  LiveKit get no user, activity or group ids of Moodle.
 - With voice, Moodle also signs a LiveKit token that allows publishing the microphone only.
 
 ## Privacy

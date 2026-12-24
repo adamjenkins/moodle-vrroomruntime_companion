@@ -12,7 +12,7 @@ description: |
   other's IP addresses.
 
   Moodle signs short-lived room tokens after the same access checks as the
-  built-in live mode, and names people and rooms by pseudonyms only. The
+  built-in live mode. It sends no Moodle ids, only the name shown in the room. The
   companion service stores nothing and grades nothing.
 
   Needs the vrroom-companion stack (the vrroom-sync service and, for voice,

@@ -55,7 +55,7 @@
                 "fix": []
             }],
             "voiceadmin": "",
-            "refused": {"text": "Refused in the last hour: none.", "hasfix": false, "fix": []}
+            "refused": {"text": "Refused in the last hour: none.", "counted": false, "hasfix": false, "fix": []}
         },
         "browser": {"id": "vrroom-companion-browsertest", "syncurl": "wss://companion.example.org/sync", "voice": false}
     }
@@ -121,6 +121,7 @@
 <div class="mt-4 mb-3" data-region="vrroom-companion-refused">
     <h3 class="h5">{{#str}}refused_heading, vrroomruntime_companion{{/str}}</h3>
     <p class="mb-1">{{text}}</p>
+    {{#counted}}<p class="small text-body-secondary mb-1">{{#str}}refused_scope, vrroomruntime_companion{{/str}}</p>{{/counted}}
     {{#hasfix}}
     <ol class="mb-0 ps-3">
         {{#fix}}<li>{{.}}</li>{{/fix}}

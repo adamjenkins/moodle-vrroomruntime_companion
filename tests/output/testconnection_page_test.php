@@ -127,6 +127,7 @@ final class testconnection_page_test extends \advanced_testcase {
         $this->assertStringNotContainsString('<script>', $html);
         $this->assertStringContainsString('data-region="vrroom-companion-refused"', $html);
         $this->assertStringContainsString(s(connection_tester::refused_summary($refused)['text']), $html);
+        $this->assertStringContainsString(s(get_string('refused_scope', config::COMPONENT)), $html);
         // Empty cells are left out on a phone: the passed check's two, and the skipped check's last one.
         $this->assertSame(3, substr_count($html, 'class="vrroomruntime-companion-empty"'));
 

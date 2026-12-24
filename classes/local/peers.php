@@ -22,8 +22,8 @@ use vrroomruntime_builtin\local\live\room_manager;
 /**
  * The people behind a companion room's peer ids, for the person menu, their avatars' looks and reports.
  *
- * Peer ids are pseudonyms (config::peer_id(): a keyed hash of the user and the activity), so the companion service never
- * learns who is who. Moodle works them out again for the people who may view the activity, once per request.
+ * Peer ids are pseudonyms (config::peer_id(): a keyed hash of the user and the activity), so the companion service
+ * gets no Moodle ids. Moodle works them out again for the people who may view the activity, once per request.
  *
  * @package    vrroomruntime_companion
  * @copyright  2026 Adam Jenkins <adam@wisecat.net>
@@ -135,7 +135,7 @@ final class peers {
      * Without groups: everyone. With groups: members of the groups whose rooms the viewer may join (builtin's
      * allowed_groups(), all groups for accessallgroups), and those who may join every group's room (accessallgroups),
      * such as a teacher who is in no group. Which room of the group a person is in, Moodle does not know: only the
-     * companion service does, and it never tells who anyone is.
+     * companion service does, and it gives Moodle no names.
      *
      * @param \stdClass $vrroom The activity.
      * @param \context_module $context Its context.

@@ -7,7 +7,7 @@ All notable changes to this plugin are documented here. The format follows
 
 Requires Moodle 5.3, VR room 0.2.6 (`mod_vrroom` 2026120502) or later and `vrroomruntime_builtin` 2026120500 (composer:
 `adamjenkins/moodle-mod_vrroom` `^0.2.6`), and the vrroom-companion stack 0.2.2 or later, unchanged. Building molecules
-together in VR Makerspace over the companion needs the stack 0.2.4. No issue reports went into this release.
+together in VR Makerspace over the companion needs the stack 0.2.4.
 
 ### Fixed
 
@@ -22,7 +22,8 @@ together in VR Makerspace over the companion needs the stack 0.2.4. No issue rep
   instead of `html_writer` calls in `testconnection.php`; the warning above a secret that cannot be read is
   `templates/unreadablesecret.mustache`. Test: `tests/output/testconnection_page_test.php`.
 - The connection test page shows titles, results and buttons only; the string `testintro` is gone.
-- README: the vrroom-companion version each feature needs.
+- README and camp listing: the vrroom-companion version each feature needs, and what the stack receives (no Moodle ids, but
+  the name shown in the room and the IP address).
 - Comments no longer refer to internal documents.
 
 ## [0.2.5] - 2026-12-15
