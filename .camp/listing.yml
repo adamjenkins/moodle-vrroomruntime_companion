@@ -12,8 +12,8 @@ description: |
   other's IP addresses.
 
   Moodle signs short-lived room tokens after the same access checks as the
-  built-in live mode. It sends no Moodle ids, only the name shown in the room. The
-  companion service stores nothing and grades nothing.
+  built-in live mode. It sends the name shown in the room and the person's role,
+  but no Moodle ids. The companion service stores nothing and grades nothing.
 
   Needs the vrroom-companion stack (the vrroom-sync service and, for voice,
   a LiveKit server), which you host yourself; both are free software.

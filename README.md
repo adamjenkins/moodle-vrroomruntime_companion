@@ -101,7 +101,7 @@ says that voice will not reach them there. Moodle gives a person at most 3 such 
 **Person menu.** In a live room, clicking a person opens VR room's person menu. In companion rooms
 Moodle answers each browser's questions about the others (may they moderate, did you block them,
 can you message them) through `vrroomruntime_companion_peers`; the companion service gets no Moodle
-ids and none of these answers. A teacher's mute is enforced by the voice server when the companion has its
+ids. It is told who may moderate and who may present, but not who blocked whom or who can message whom. A teacher's mute is enforced by the voice server when the companion has its
 LiveKit admin settings (the test page says which); one-to-one and group talks are enforced by the voice
 server's subscription permissions.
 
@@ -133,9 +133,9 @@ rests on the browser's say-so. An older companion sends no receipts and an older
 
 Moodle stores nothing new: this plugin has no tables. While someone is in a companion live room:
 
-- the **companion service** receives their peer id, full name, IP address, position and view
-  state, keeps them in memory only while they are in the room, and passes name, position and state
-  to the others;
+- the **companion service** receives their peer id, full name, IP address, role (taking part or previewing,
+  whether they may present or moderate), position and view state, keeps them in memory only while they are
+  in the room, and passes name, role, position and state to the others;
 - the **LiveKit server** receives their peer id, full name, IP address and, while the microphone
   is on, their voice, which it relays without recording;
 - the **other participants** receive their name, position and voice, but not their IP address.

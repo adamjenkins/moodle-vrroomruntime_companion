@@ -15,4 +15,4 @@ version; since then voice was tried without real audio. Not tried in a headset o
   menu now answers only while the activity has companion live rooms, as joining does.
 - **A presence receipt is taken once**, however its signature is written.
 - **Texts.** The README says which version of the vrroom-companion stack each feature needs, and what the stack receives:
-  no Moodle ids, but the name shown in the room and the IP address.
+  no Moodle ids, but the name shown in the room, the role and the IP address.

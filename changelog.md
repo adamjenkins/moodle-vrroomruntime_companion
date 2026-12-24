@@ -23,7 +23,7 @@ together in VR Makerspace over the companion needs the stack 0.2.4.
   `templates/unreadablesecret.mustache`. Test: `tests/output/testconnection_page_test.php`.
 - The connection test page shows titles, results and buttons only; the string `testintro` is gone.
 - README and camp listing: the vrroom-companion version each feature needs, and what the stack receives (no Moodle ids, but
-  the name shown in the room and the IP address).
+  the name shown in the room, the role and the IP address).
 - Comments no longer refer to internal documents.
 
 ## [0.2.5] - 2026-12-15
