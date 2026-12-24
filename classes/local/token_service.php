@@ -107,7 +107,7 @@ final class token_service {
      *     (peers::settings()): signed as the claim teachermute: true when moderators may mute moderators, and onetoone:
      *     false when one-to-one talks are off; each left out at its default (off, on). Null: the defaults.
      * @param bool $receipts Ask the companion for presence receipts (present1): signed as the claim receipts, true, which
-     *     tells VR Companion that this browser takes them (vrroomruntime_companion_present); only then does it announce
+     *     tells the companion service that this browser takes them (vrroomruntime_companion_present); only then does it announce
      *     present1 to this session and send it receipts. Left out when false (an older client, no receipts).
      * @param bool $rules Ask the companion for house rules' let-throughs (rule1): signed as the claim rules, true; only
      *     then does it announce rule1 to this session and relay its let-throughs, each to the one person it names. Left
@@ -150,8 +150,8 @@ final class token_service {
         if ($moderate) {
             $payload['moderate'] = true;
         }
-        // The person-menu settings, only when not the default (a missing claim means the default, as VR Companion reads
-        // them): teachermute true, onetoone false.
+        // The person-menu settings, only when not the default (a missing claim means the default, as the companion
+        // service reads them): teachermute true, onetoone false.
         if (!empty($settings['teachermute'])) {
             $payload['teachermute'] = true;
         }
@@ -293,7 +293,7 @@ final class token_service {
     }
 
     /**
-     * The MAC the companion service answers a challenge with (PHASE4-CONTRACT §3.3).
+     * The MAC the companion service answers a challenge with.
      *
      * @param string $nonce The nonce of the test token.
      * @param string $issuer The issuer of the test token.

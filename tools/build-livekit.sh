@@ -28,6 +28,7 @@
 #   licences ask a copy to carry). After running it, update thirdpartylibs.xml if the version
 #   changed, then rebuild amd/build.
 #
+# @package    vrroomruntime_companion
 # @copyright  2026 Adam Jenkins <adam@wisecat.net>
 # @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
 

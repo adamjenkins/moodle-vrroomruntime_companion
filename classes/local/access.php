@@ -98,7 +98,7 @@ final class access {
     }
 
     /**
-     * The live block of the launch config (PHASE3-CONTRACT §3.1, plus voice and notice). noticeshort
+     * The live block of the launch config (as mod_vrroom's, plus voice and notice). noticeshort
      * is the notice's first line, for a panel that shows the rest behind "More". When the activity
      * asks for live rooms, fallback {brief, message} is what the viewer shows in a room of one: at once
      * when the companion is not set up (available false, reason 'notconfigured'), or after a join
