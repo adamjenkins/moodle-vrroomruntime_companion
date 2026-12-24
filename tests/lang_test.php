@@ -44,6 +44,14 @@ final class lang_test extends \basic_testcase {
             }
             if (preg_match('~\.(php|js)$~', $path)) {
                 $code .= file_get_contents($file->getPathname()) . "\n";
+            } else if (str_ends_with($path, '.mustache')) {
+                // A template's strings, written as code would name them.
+                preg_match_all(
+                    '~\{\{#str\}\}\s*([a-z0-9_]+)\s*,\s*vrroomruntime_companion\b~',
+                    file_get_contents($file->getPathname()),
+                    $strings
+                );
+                $code .= "'" . implode("' '", $strings[1]) . "'\n";
             }
         }
         return $code;

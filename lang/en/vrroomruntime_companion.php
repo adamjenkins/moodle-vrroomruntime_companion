@@ -222,7 +222,6 @@ $string['testfix_unauthorised2'] = 'Save, then run the connection test again.';
 $string['testfix_voicedown1'] = 'Check that the LiveKit container is running and that the companion\'s LIVEKIT_API_KEY and LIVEKIT_API_SECRET match it.';
 $string['testfix_voicedown2'] = 'Run the connection test for the full diagnosis.';
 $string['testinstallguide'] = 'Installation guide for the companion stack';
-$string['testintro'] = 'This test contacts the companion service from this Moodle server. It checks that the service answers, that it knows the same shared secret (the secret itself is never sent) and that the LiveKit server accepts the API key. The browser checks below then connect from your own browser, as a student\'s would: to the companion service, and to the voice server.';
 $string['testlivekitadmin_no'] = 'A teacher\'s mute in a live room is not enforced by the voice server: the companion does not hold the LiveKit admin settings (LIVEKIT_API_URL, LIVEKIT_API_KEY and LIVEKIT_API_SECRET in the stack\'s .env file), so the mute relies on the muted person\'s browser.';
 $string['testlivekitadmin_yes'] = 'A teacher\'s mute in a live room is enforced by the voice server: the companion holds the LiveKit admin settings.';
 $string['testok'] = 'Passed';

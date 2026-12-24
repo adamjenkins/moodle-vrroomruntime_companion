@@ -91,9 +91,12 @@ class setting_secret extends \admin_setting_configpasswordunmask {
      * @return string
      */
     public function output_html($data, $query = '') {
+        global $OUTPUT;
         if (in_array($this->name, config::unreadable_secrets(), true)) {
-            $warning = s(get_string('errorsecretunreadable', config::COMPONENT));
-            $this->description = \html_writer::div($warning, 'alert alert-warning') . $this->description;
+            $warning = $OUTPUT->render_from_template('vrroomruntime_companion/unreadablesecret', [
+                'message' => get_string('errorsecretunreadable', config::COMPONENT),
+            ]);
+            $this->description = $warning . $this->description;
         }
         return parent::output_html($data, $query);
     }
