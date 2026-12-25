@@ -3,6 +3,20 @@
 All notable changes to this plugin are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [Unreleased]
+
+### Fixed
+
+- `preflight::check()`: refused connections (`refused` in the challenge answer) never make a warning, and only administrators
+  see their count. Strings `preflight_refused` and `preflight_refuseddetail` are gone. Test: `tests/local/preflight_test.php`.
+- HTTP 429 from the challenge is its own problem kind `ratelimited` (`testdetail_ratelimited`, `testfix_ratelimited1`), which
+  the pre-flight check does not take for a failure. Tests: `tests/local/preflight_test.php`,
+  `tests/local/connection_tester_test.php`.
+
+### Changed
+
+- README: the voice channel and the room, a mute after a reconnection, and which sites may share a stack.
+
 ## [0.2.6] - 2026-12-24
 
 Requires Moodle 5.3, VR room 0.2.6 (`mod_vrroom` 2026120502) or later and `vrroomruntime_builtin` 2026120500 (composer:

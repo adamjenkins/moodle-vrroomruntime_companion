@@ -1,5 +1,16 @@
 # Changes
 
+## Unreleased
+
+Works with the vrroom-companion stack 0.2.2 or later, as before. Update the stack too: its next release has the security fixes
+for voice rooms, LiveKit and the relay itself.
+
+- **Strangers can no longer make teachers' pages say that live rooms will not work.** Connections the companion refused
+  in the last hour no longer cause a warning, since anybody can cause them; administrators still see the count, and what
+  to do about it on the connection test page. A companion that has had too many tests in a minute is not reported as broken.
+- **Texts.** The README says how the voice channel follows the room with which version of the stack, and that only sites with
+  the same administrators may share a stack.
+
 ## 0.2.6 (2026-12-24) — BETA
 
 Needs Moodle 5.3, VR room 0.2.6 (2026120502) or later with its vrroomruntime_builtin 2026120500, and the

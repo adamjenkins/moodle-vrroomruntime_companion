@@ -73,9 +73,6 @@ final class connection_tester {
     public const REFUSAL_REASONS = ['signature', 'issuer', 'origin', 'expired', 'times', 'full', 'busy', 'malformed',
         'protocol', 'shape', 'purpose', 'claims', 'subprotocol', 'removed', 'other'];
 
-    /** @var string[] Reasons that point to a setting of this site or of the companion: the teachers' check warns. */
-    public const REFUSAL_WARN = ['signature', 'issuer', 'origin', 'expired', 'times'];
-
     /** @var string[] Reasons that need no fix: a teacher removed the person from the live room (vrroom-sync, person menu). */
     private const REFUSAL_NOFIX = ['removed'];
 
@@ -221,6 +218,10 @@ final class connection_tester {
         if ($response['status'] === 403) {
             return $this->fail('challenge', $this->problem('forbidden', config::issuer()));
         }
+        if ($response['status'] === 429) {
+            // Too many tests in a minute: says nothing about whether live rooms work.
+            return $this->fail('challenge', $this->problem('ratelimited'));
+        }
         $problem = $this->transport_problem($response);
         if ($problem !== null) {
             return $this->fail('challenge', $problem);
@@ -342,15 +343,15 @@ final class connection_tester {
      *
      * @param array|null $refused From refused(), null when the companion did not report them.
      * @param bool $admin Whether the reader can change the settings (fix steps are for administrators only).
-     * @return array{text: string, fix: string[], warn: bool} warn: a reason that points to a setting was seen.
+     * @return array{text: string, fix: string[]}
      */
     public static function refused_summary(?array $refused, bool $admin = true): array {
         $component = config::COMPONENT;
         if ($refused === null) {
-            return ['text' => get_string('refused_notreported', $component), 'fix' => [], 'warn' => false];
+            return ['text' => get_string('refused_notreported', $component), 'fix' => []];
         }
         if ($refused['total'] === 0) {
-            return ['text' => get_string('refused_none', $component), 'fix' => [], 'warn' => false];
+            return ['text' => get_string('refused_none', $component), 'fix' => []];
         }
         $parts = [];
         $fix = [];
@@ -368,8 +369,7 @@ final class connection_tester {
         }
         $a = (object)['total' => $refused['total'], 'reasons' => implode(', ', $parts), 'minutes' => $refused['minutes']];
         $text = get_string($refused['minutes'] === 60 ? 'refused_line' : 'refused_lineminutes', $component, $a);
-        $warn = (bool)array_intersect(array_keys($refused['reasons']), self::REFUSAL_WARN);
-        return ['text' => $text, 'fix' => $admin ? array_values($fix) : [], 'warn' => $warn];
+        return ['text' => $text, 'fix' => $admin ? array_values($fix) : []];
     }
 
     /**

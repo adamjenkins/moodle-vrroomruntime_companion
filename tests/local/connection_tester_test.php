@@ -317,8 +317,7 @@ final class connection_tester_test extends \advanced_testcase {
     }
 
     /**
-     * Display: one line with the reasons in plain words, a fix per reason group for administrators, and a warning for
-     * reasons that point to a setting.
+     * Display: one line with the reasons in plain words, and a fix per reason group for administrators.
      */
     public function test_refused_summary(): void {
         $component = 'vrroomruntime_companion';
@@ -327,13 +326,11 @@ final class connection_tester_test extends \advanced_testcase {
         $this->assertSame('Refused in the last hour: 12 (wrong secret 10, site not allowed 2).', $summary['text']);
         $this->assertSame([get_string('refusedfix_signature', $component),
             get_string('refusedfix_issuer', $component, config::issuer())], $summary['fix']);
-        $this->assertTrue($summary['warn']);
 
         $summary = connection_tester::refused_summary(connection_tester::refused(['minutes' => 60, 'total' => 5,
             'reasons' => ['full' => 3, 'expired' => 1, 'times' => 1]]), false);
         $this->assertSame('Refused in the last hour: 5 (room full 3, token expired 1, clocks differ 1).', $summary['text']);
         $this->assertSame([], $summary['fix']);
-        $this->assertTrue($summary['warn']);
 
         $summary = connection_tester::refused_summary(connection_tester::refused(['minutes' => 60, 'total' => 3,
             'reasons' => ['full' => 2, 'shape' => 1]]));
@@ -341,21 +338,19 @@ final class connection_tester_test extends \advanced_testcase {
             [get_string('refusedfix_full', $component), get_string('refusedfix_foreign', $component)],
             $summary['fix']
         );
-        $this->assertFalse($summary['warn']);
 
         // A removed person's rejoin attempts (person menu) are named, and need no fix.
         $summary = connection_tester::refused_summary(connection_tester::refused(['minutes' => 60, 'total' => 4,
             'reasons' => ['removed' => 3, 'full' => 1]]));
         $this->assertSame('Refused in the last hour: 4 (removed by a teacher 3, room full 1).', $summary['text']);
         $this->assertSame([get_string('refusedfix_full', $component)], $summary['fix']);
-        $this->assertFalse($summary['warn']);
 
         $this->assertSame(
-            ['text' => 'Refused in the last hour: none.', 'fix' => [], 'warn' => false],
+            ['text' => 'Refused in the last hour: none.', 'fix' => []],
             connection_tester::refused_summary(['minutes' => 60, 'total' => 0, 'reasons' => []])
         );
         $this->assertSame(
-            ['text' => get_string('refused_notreported', $component), 'fix' => [], 'warn' => false],
+            ['text' => get_string('refused_notreported', $component), 'fix' => []],
             connection_tester::refused_summary(null)
         );
         $this->assertSame('Refused in the last 30 minutes: 1 (other 1).', connection_tester::refused_summary(
@@ -410,7 +405,8 @@ final class connection_tester_test extends \advanced_testcase {
         $this->assertStringContainsString(config::issuer(), $this->find_result($results, 'challenge')['fix'][0]);
 
         $results = $this->run_tester($this->companion(fn() => ['status' => 429, 'body' => '', 'error' => '']));
-        $this->assert_result($results, 'challenge', 'fail', get_string('testdetail_http', 'vrroomruntime_companion', 429));
+        $this->assert_result($results, 'challenge', 'fail', get_string('testdetail_ratelimited', 'vrroomruntime_companion'));
+        $this->assertSame('ratelimited', $this->find_result($results, 'challenge')['kind']);
     }
 
     /**

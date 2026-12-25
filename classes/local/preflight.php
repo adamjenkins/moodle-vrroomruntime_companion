@@ -97,28 +97,16 @@ final class preflight {
             ];
         }
 
-        // Refused connections in the last hour, when the companion reports them (vrroom-sync 0.2.2; an older one says
-        // nothing here, and the administrators' test page says it is not reported).
-        $refused = empty($summary['answered']) || empty($summary['refused']) ? null
-            : connection_tester::refused_summary($summary['refused'], $admin);
+        // Refused connections in the last hour, when the companion reports them (vrroom-sync 0.2.2). For administrators
+        // only, and never a warning: anybody can make the companion refuse a connection, and a wrong setting of this
+        // site already fails the check above. The administrators' test page says what to do about each reason.
+        $refused = !$admin || empty($summary['answered']) || empty($summary['refused']) ? null
+            : connection_tester::refused_summary($summary['refused']);
         $withrefused = function (string $detail) use ($refused): string {
             return $refused === null ? $detail : $detail . ' ' . $refused['text'];
         };
 
         $peers = $vrroom ? access::max_peers($vrroom) : config::max_users();
-        if ($refused !== null && $refused['warn']) {
-            return [
-                'status' => self::WARNING,
-                'headline' => get_string('preflight_warn', $component, get_string('preflight_refused', $component)),
-                'detail' => get_string(
-                    'preflight_refuseddetail',
-                    $component,
-                    (object)['line' => $refused['text'], 'scope' => get_string('refused_scope', $component)]
-                ),
-                'fix' => $admin ? $refused['fix'] : [get_string('preflight_fixteacher', $component)],
-                'link' => $link,
-            ];
-        }
         if ($summary['peers'] !== null && $summary['peers'] < $peers) {
             $a = (object)['server' => $summary['peers'], 'activity' => $peers];
             return [
@@ -251,6 +239,10 @@ final class preflight {
             'answered' => array_key_exists('features', $service), 'refused' => $service['refused'] ?? null];
         foreach ($results as $result) {
             if ($result['status'] !== connection_tester::STATUS_FAIL) {
+                continue;
+            }
+            if ($result['kind'] === 'ratelimited') {
+                // The companion answers; only this test came too soon after others.
                 continue;
             }
             if (in_array($result['check'], ['settings', 'health', 'challenge'], true)) {

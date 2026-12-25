@@ -203,39 +203,43 @@ final class preflight_test extends \advanced_testcase {
     }
 
     /**
-     * Refused connections: reasons that point to a setting make a warning with their fixes; others only add the line;
-     * a companion that does not report them adds nothing.
+     * Refused connections never make a warning, whatever their reasons (anybody can cause them): an administrator gets
+     * the count, a teacher nothing.
      */
     public function test_refused(): void {
         $this->setAdminUser();
         $context = \context_system::instance();
+        $cache = \cache::make_from_params(\cache_store::MODE_APPLICATION, self::COMPONENT, 'preflight');
         $refused = ['minutes' => 60, 'total' => 12, 'reasons' => ['signature' => 10, 'issuer' => 2]];
-        $check = preflight::check(null, $context, $this->tester($this->companion(['refused' => $refused])));
-        $this->assertSame(preflight::WARNING, $check['status']);
-        $this->assertSame(
-            get_string('preflight_warn', self::COMPONENT, get_string('preflight_refused', self::COMPONENT)),
-            $check['headline']
-        );
-        $this->assertStringStartsWith('Refused in the last hour: 12 (wrong secret 10, site not allowed 2).', $check['detail']);
-        $this->assertSame([get_string('refusedfix_signature', self::COMPONENT),
-            get_string('refusedfix_issuer', self::COMPONENT, config::issuer())], $check['fix']);
-
-        \cache::make_from_params(\cache_store::MODE_APPLICATION, self::COMPONENT, 'preflight')->purge();
-        $refused = ['minutes' => 60, 'total' => 3, 'reasons' => ['full' => 3]];
+        $okay = get_string('preflight_oknovoice', self::COMPONENT, 50);
         $check = preflight::check(null, $context, $this->tester($this->companion(['refused' => $refused])));
         $this->assertSame(preflight::OK, $check['status']);
         $this->assertSame(
-            get_string('preflight_oknovoice', self::COMPONENT, 50) . ' Refused in the last hour: 3 (room full 3).',
+            $okay . ' Refused in the last hour: 12 (wrong secret 10, site not allowed 2).',
             $check['detail']
         );
+        $this->assertSame([], $check['fix']);
 
-        // A teacher gets the warning with the teacher's advice, not the settings.
-        \cache::make_from_params(\cache_store::MODE_APPLICATION, self::COMPONENT, 'preflight')->purge();
+        $cache->purge();
         $this->setUser($this->getDataGenerator()->create_user());
-        $refused = ['minutes' => 60, 'total' => 1, 'reasons' => ['origin' => 1]];
         $check = preflight::check(null, $context, $this->tester($this->companion(['refused' => $refused])));
-        $this->assertSame(preflight::WARNING, $check['status']);
-        $this->assertSame([get_string('preflight_fixteacher', self::COMPONENT)], $check['fix']);
+        $this->assertSame(preflight::OK, $check['status']);
+        $this->assertSame($okay, $check['detail']);
+    }
+
+    /**
+     * A companion that has had too many tests this minute (429) is not reported as broken.
+     */
+    public function test_ratelimited(): void {
+        $this->setUser($this->getDataGenerator()->create_user());
+        $companion = $this->companion([]);
+        $check = preflight::check(null, \context_system::instance(), $this->tester(
+            fn(string $method, string $url, array $headers) => str_ends_with($url, '/v1/challenge')
+                ? ['status' => 429, 'body' => '{"error":"ratelimited"}', 'error' => '']
+                : $companion($method, $url, $headers)
+        ));
+        $this->assertSame(preflight::OK, $check['status']);
+        $this->assertSame('ok', preflight::reach());
     }
 
     /**
