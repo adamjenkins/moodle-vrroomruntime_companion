@@ -2,14 +2,27 @@
 
 ## Unreleased
 
-Works with the vrroom-companion stack 0.2.2 or later, as before. Update the stack too: its next release has the security fixes
-for voice rooms, LiveKit and the relay itself.
+**Update the vrroom-companion stack too.** Its version 0.2.5 is a security update; most of the fixes are there, not in this
+plugin.
 
-- **Strangers can no longer make teachers' pages say that live rooms will not work.** Connections the companion refused
-  in the last hour no longer cause a warning, since anybody can cause them; administrators still see the count, and what
-  to do about it on the connection test page. A companion that has had too many tests in a minute is not reported as broken.
-- **Texts.** The README says how the voice channel follows the room with which version of the stack, and that only sites with
-  the same administrators may share a stack.
+**What to do**
+
+1. Update this plugin and the stack in either order: old and new versions work together, voice included. Take the stack first
+   if you cannot do both at once. This plugin still needs the stack 0.2.2 or later.
+2. Follow "What to do on a running installation" in the stack's CHANGES.md. **With compose you must set
+   `LIVEKIT_TAG=v1.14.1` in the stack's `.env` yourself**, or the old voice server goes on running.
+3. Open *Test the companion connection* and run the test. After a restart of the stack the voice server can be reported as
+   not working for up to two minutes.
+4. If Moodle sites with different administrators share your stack, give each a stack of its own with new secrets.
+
+No setting changes in Moodle.
+
+**What changes**
+
+- **The live room check warns teachers only about this site's own set-up.** Connections the companion refused no longer make
+  a warning. Administrators still see how many there were, and the connection test page says what to do about them.
+- **Too many connection tests in a minute** has a message of its own, and is no longer reported as a companion that does not work.
+- **Texts.** The README says which sites may share a stack.
 
 ## 0.2.6 (2026-12-24) — BETA
 

@@ -24,6 +24,7 @@ service stores nothing and grades nothing.
   | 0.2.2 | The least this plugin asks for: the person menu and every live room check |
   | 0.2.3 | Presence, and house rules' let-throughs |
   | 0.2.4 | Building molecules together in VR Makerspace (`mod_vrmakerspace`) over the companion |
+  | 0.2.5 | Security fixes, most of them for voice: use this version or a later one |
 - HTTPS for the companion and LiveKit addresses in production (browsers allow the microphone only
   on secure pages, and a page served over HTTPS can only open secure WebSockets).
 
@@ -91,10 +92,10 @@ they never follow redirects.
 
 **Refused connections.** A companion of the vrroom-companion stack 0.2.2 or later also says how
 many connections it turned away in the last hour and why ("Refused in the last hour: 12 (wrong
-secret 10, site not allowed 2)"). The test page shows that with what to do for each reason; the
-teachers' check warns when a reason points to a setting (wrong secret, site or page address not
-allowed, clocks). The counts are the companion's, so they include other sites that use it. An
-older companion does not report them, and the test page says so.
+secret 10, site not allowed 2)"). The test page shows that with what to do for each reason;
+administrators see the count in the live room check too, where it never makes a warning. The counts are
+the companion's, so they include other sites that use it. An older companion does not report them,
+and the test page says so.
 
 **Voice for students.** When a student joins a live room with voice, their browser checks once per
 login that it can reach the LiveKit server, as **Check from this browser** does: Moodle hands it a
@@ -105,8 +106,7 @@ says that voice will not reach them there. Moodle gives a person at most 3 such 
 Moodle answers each browser's questions about the others (may they moderate, did you block them,
 can you message them) through `vrroomruntime_companion_peers`; the companion service gets no Moodle
 ids. It is told who may moderate and who may present, but not who blocked whom or who can message whom. A teacher's mute is enforced by the voice server when the companion has its
-LiveKit admin settings (the test page says which); a muted person who connects to voice again is stopped within about a
-second (within ten with a stack of 0.2.4 or older); one-to-one and group talks are enforced by the voice
+LiveKit admin settings (the test page says which); one-to-one and group talks are enforced by the voice
 server's subscription permissions.
 
 **Presence.** Every join token asks the companion for presence receipts (claim `receipts: true`). A companion whose
@@ -128,9 +128,8 @@ rests on the browser's say-so. An older companion sends no receipts and an older
   membership in group mode) and signs a token valid for five minutes. The browser renews it every
   four minutes through Moodle, which repeats every check, so someone who loses access (attempt
   finished, removed from the group, live mode turned off) leaves the room within five minutes.
-  The voice channel follows the room when the stack is newer than 0.2.4 and has its LiveKit admin
-  settings (the test page says which); with an older stack someone who joined can stay in the voice
-  channel, unseen, after leaving the room or losing access.
+  The voice channel is kept to the people in the room by the stack 0.2.5 or later with its LiveKit admin
+  settings (the test page says which): update an older stack.
 - The token holds a peer id for the person and a room id, both HMACs over a random value kept in this
   site's configuration, and the person's full name, which the others see. The companion service and
   LiveKit get no user, activity or group ids of Moodle.

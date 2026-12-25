@@ -5,17 +5,18 @@ All notable changes to this plugin are documented here. The format follows
 
 ## [Unreleased]
 
+What an administrator must do, also in the vrroom-companion stack, is in CHANGES.md.
+
 ### Fixed
 
-- `preflight::check()`: refused connections (`refused` in the challenge answer) never make a warning, and only administrators
-  see their count. Strings `preflight_refused` and `preflight_refuseddetail` are gone. Test: `tests/local/preflight_test.php`.
+- `preflight::check()` makes no warning of `refused` in the challenge answer; administrators see the count. Strings
+  `preflight_refused` and `preflight_refuseddetail` are gone. Test: `tests/local/preflight_test.php`.
 - HTTP 429 from the challenge is its own problem kind `ratelimited` (`testdetail_ratelimited`, `testfix_ratelimited1`), which
-  the pre-flight check does not take for a failure. Tests: `tests/local/preflight_test.php`,
-  `tests/local/connection_tester_test.php`.
+  is no failure in the pre-flight check. Tests: `tests/local/preflight_test.php`, `tests/local/connection_tester_test.php`.
 
 ### Changed
 
-- README: the voice channel and the room, a mute after a reconnection, and which sites may share a stack.
+- README: the voice channel, refused connections in the live room check, and which sites may share a stack.
 
 ## [0.2.6] - 2026-12-24
 
