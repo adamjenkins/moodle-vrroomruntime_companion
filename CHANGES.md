@@ -1,6 +1,6 @@
 # Changes
 
-## Unreleased
+## 0.2.7 (2026-12-26) — BETA
 
 **Update the vrroom-companion stack too.** Its version 0.2.5 is a security update; most of the fixes are there, not in this
 plugin.

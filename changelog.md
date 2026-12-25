@@ -5,6 +5,8 @@ All notable changes to this plugin are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.2.7] - 2026-12-26
+
 What an administrator must do, also in the vrroom-companion stack, is in CHANGES.md.
 
 ### Fixed

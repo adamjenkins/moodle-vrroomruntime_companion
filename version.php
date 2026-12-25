@@ -25,8 +25,8 @@
 defined('MOODLE_INTERNAL') || die();
 
 $plugin->component = 'vrroomruntime_companion';
-$plugin->version = 2026122400;
-$plugin->release = '0.2.6';
+$plugin->version = 2026122600;
+$plugin->release = '0.2.7';
 $plugin->maturity = MATURITY_BETA;
 // Moodle 5.3.0 (the v5.3.0 tag's public/version.php: 2026100500.00). Moodle 5.3 only.
 $plugin->requires = 2026100500;
